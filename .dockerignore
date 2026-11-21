@@ -6,3 +6,4 @@ server/server.test.js
 Dockerfile
 .dockerignore
 .gitea
+.github
