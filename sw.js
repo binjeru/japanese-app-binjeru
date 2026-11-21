@@ -11,7 +11,9 @@ self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 
 self.addEventListener("fetch", e => {
   const req = e.request;
-  if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
+  const url = new URL(req.url);
+  // Konto- und Lernstand-API des Binjeru-Servers nie zwischenspeichern (private Daten, immer aktuell)
+  if (req.method !== "GET" || url.origin !== self.location.origin || /\/api(\/|$)/.test(url.pathname)) return;
   e.respondWith(
     fetch(req.url, { cache: "no-cache", credentials: "same-origin" })
       .then(res => {

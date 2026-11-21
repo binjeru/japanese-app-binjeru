@@ -697,7 +697,9 @@ RENDER.profile = () => {
     <div class="panel" id="sync-panel">${syncPanel()}</div>
     <div class="panel">
       <h3>Daten</h3>
-      <p class="hint">Dein Lernstand wird in diesem Browser gespeichert. Mit einer Sicherung kannst du ihn auf ein anderes Gerät übertragen.</p>
+      <p class="hint">${Sync.config && Sync.config.server
+        ? "Dein Lernstand liegt auf dem Server und als Kopie in diesem Browser. Eine geladene Sicherung ersetzt den Stand auf dem Server."
+        : "Dein Lernstand wird in diesem Browser gespeichert. Mit einer Sicherung kannst du ihn auf ein anderes Gerät übertragen."}</p>
       <div class="row wrap">
         <button class="secondary" data-act="export">Sicherung herunterladen</button>
         <label class="secondary file-btn">Sicherung laden<input type="file" accept=".json,application/json" id="import-file" hidden></label>
@@ -710,9 +712,11 @@ RENDER.profile = () => {
       Kanji-Daten aus KANJIDIC2, EDRDG (CC BY-SA 4.0) · Strichfolgen aus KanjiVG, Ulrich Apel (CC BY-SA 3.0) ·
       Sprachaufnahmen: VOICEVOX:夜語トバリ</p>`;
 };
-// Abgleich über ein privates GitHub-Repo (js/sync.js)
+// Abgleich (js/sync.js): Konto auf dem Binjeru-Server oder privates GitHub-Repo
+let accountForm = "login";   // Server, abgemeldet: "login" | "register"
 function syncPanel() {
   const cfg = Sync.config, st = Sync.state;
+  if (Sync.mode === "server") return serverPanel(cfg, st);
   if (!cfg) return `
     <h3>Abgleich über GitHub</h3>
     <p class="hint">Hält den Lernstand auf Handy und Computer gleich. Du brauchst ein <b>privates</b> Repo
@@ -726,8 +730,18 @@ function syncPanel() {
       <input class="text-input" id="sync-token" type="password" autocomplete="off" placeholder="github_pat_…"></div>
     <div class="row wrap"><button class="primary" data-act="sync-connect">Verbinden</button></div>
     ${st.status === "error" ? `<p class="hint sync-error">${escapeHtml(st.message)}</p>` : ""}`;
+  return `
+    <h3>Abgleich über GitHub</h3>
+    <p class="hint ${st.status === "error" ? "sync-error" : ""}">${escapeHtml(cfg.repo)} · ${syncLine(cfg, st)}</p>
+    ${st.conflict ? conflictBox(st.conflict, "auf GitHub", "von GitHub") : `
+      <div class="row wrap">
+        <button class="secondary" data-act="sync-now">Jetzt abgleichen</button>
+        <button class="secondary danger" data-act="sync-off">Trennen</button>
+      </div>`}`;
+}
+function syncLine(cfg, st) {
   const when = cfg.lastSync ? new Date(cfg.lastSync).toLocaleString("de-CH", { dateStyle: "short", timeStyle: "short" }) : "noch nie";
-  const line = {
+  return {
     busy: "Gleiche ab …",
     ok: `Abgeglichen · zuletzt ${when}`,
     idle: `Zuletzt abgeglichen: ${when}`,
@@ -735,22 +749,67 @@ function syncPanel() {
     error: `Fehler: ${escapeHtml(st.message)}`,
     conflict: "Konflikt",
   }[st.status] || "";
-  const c = st.conflict;
+}
+function conflictBox(c, where, from) {
   const fmt = t => t ? new Date(t).toLocaleString("de-CH", { dateStyle: "short", timeStyle: "short" }) : "unbekannt";
-  return `
-    <h3>Abgleich über GitHub</h3>
-    <p class="hint ${st.status === "error" ? "sync-error" : ""}">${escapeHtml(cfg.repo)} · ${line}</p>
-    ${c ? `<p class="hint sync-error">Auf GitHub liegt ein anderer Stand (geändert ${fmt(c.remote.data.updatedAt)}),
+  return `<p class="hint sync-error">${where[0].toUpperCase() + where.slice(1)} liegt ein anderer Stand (geändert ${fmt(c.remote.data.updatedAt)}),
       und hier wurde seit dem letzten Abgleich ebenfalls gelernt (${fmt(c.local)}). Welcher Stand soll gelten?
       Der andere wird überschrieben.</p>
       <div class="row wrap">
-        <button class="primary" data-act="sync-remote">Stand von GitHub übernehmen</button>
+        <button class="primary" data-act="sync-remote">Stand ${from} übernehmen</button>
         <button class="secondary" data-act="sync-local">Diesen Stand hochladen</button>
-      </div>` : `
+      </div>`;
+}
+// Server-Modus: Konto anmelden/erstellen bzw. Abgleich, Passwort, alte Daten aus GitHub
+function serverPanel(cfg, st) {
+  if (!cfg) {
+    const reg = accountForm === "register";
+    return `
+    <h3>Konto &amp; Abgleich</h3>
+    <p class="hint">Mit einem Konto liegt dein Lernstand auf dem Server und ist auf jedem Gerät gleich. Ohne Konto bleibt er nur in diesem Browser.</p>
+    <form id="account-form" autocomplete="on">
+      <div class="field"><label for="acc-user">Benutzername</label>
+        <input class="text-input" id="acc-user" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required></div>
+      <div class="field"><label for="acc-pass">Passwort</label>
+        <input class="text-input" id="acc-pass" name="password" type="password" autocomplete="${reg ? "new-password" : "current-password"}" required></div>
+      ${reg ? `<div class="field"><label for="acc-pass2">Passwort wiederholen</label>
+        <input class="text-input" id="acc-pass2" type="password" autocomplete="new-password" required></div>` : ""}
+      <div class="row wrap">
+        <button class="primary" type="submit">${reg ? "Konto erstellen" : "Anmelden"}</button>
+        <button class="secondary" type="button" data-act="acc-toggle">${reg ? "Ich habe schon ein Konto" : "Konto erstellen"}</button>
+      </div>
+    </form>
+    ${st.status === "error" && st.message ? `<p class="hint sync-error">${escapeHtml(st.message)}</p>` : ""}`;
+  }
+  return `
+    <h3>Konto &amp; Abgleich</h3>
+    <p class="hint ${st.status === "error" ? "sync-error" : ""}">Angemeldet als <b>${escapeHtml(cfg.username)}</b> · ${syncLine(cfg, st)}</p>
+    ${st.conflict ? conflictBox(st.conflict, "auf dem Server", "vom Server") : `
       <div class="row wrap">
         <button class="secondary" data-act="sync-now">Jetzt abgleichen</button>
-        <button class="secondary danger" data-act="sync-off">Trennen</button>
-      </div>`}`;
+        <button class="secondary" data-act="acc-logout">Abmelden</button>
+      </div>`}
+    <details>
+      <summary>Passwort ändern</summary>
+      <form id="password-form">
+        <input type="text" autocomplete="username" value="${escapeHtml(cfg.username)}" hidden>
+        <div class="field"><label for="pw-old">Altes Passwort</label>
+          <input class="text-input" id="pw-old" type="password" autocomplete="current-password" required></div>
+        <div class="field"><label for="pw-new">Neues Passwort</label>
+          <input class="text-input" id="pw-new" type="password" autocomplete="new-password" minlength="8" required></div>
+        <div class="row wrap"><button class="secondary" type="submit">Passwort ändern</button></div>
+      </form>
+    </details>
+    <details>
+      <summary>Alte Daten aus GitHub übernehmen</summary>
+      <p class="hint">Holt Lernstand, eigene Geschichten und Kanji-Vorschläge aus deinem früheren privaten Daten-Repo
+        auf den Server. Das Token wird nur dafür gebraucht und nicht gespeichert.</p>
+      <div class="field"><label for="gh-repo">Repo</label>
+        <input class="text-input" id="gh-repo" value="binjeru/binjeru-daten" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="field"><label for="gh-token">Token</label>
+        <input class="text-input" id="gh-token" type="password" autocomplete="off" placeholder="github_pat_…"></div>
+      <div class="row wrap"><button class="secondary" data-act="gh-import">Übernehmen</button></div>
+    </details>`;
 }
 // Eigene Geschichten: nach jedem erfolgreichen Abgleich nachsehen (höchstens einmal pro Minute)
 OwnStories.onChange(() => {
@@ -762,7 +821,7 @@ function ownStoriesPanel() {
   return `
     <div class="panel">
       <h3>Eigene Geschichten</h3>
-      <p class="hint">Mit der Werkstatt erstellt, privat in ${escapeHtml(Sync.config ? Sync.config.repo : "deinem Daten-Repo")} gespeichert.</p>
+      <p class="hint">Mit der Werkstatt erstellt, privat ${Sync.config && Sync.config.server ? "auf dem Server" : `in ${escapeHtml(Sync.config ? Sync.config.repo : "deinem Daten-Repo")}`} gespeichert.</p>
       <ul class="own-list">${list.map(m => `
         <li>${levelBadge(m.level)} <span class="jp">${escapeHtml(m.titleJp)}</span> <small>${escapeHtml(m.titleDe)}</small>
           <button class="icon-btn" data-del-story="${escapeHtml(m.id)}" title="Geschichte löschen">×</button></li>`).join("")}</ul>
@@ -773,7 +832,8 @@ async function deleteOwnStory(id) {
   // Wörter in Lernkartei oder Merkliste brauchen ihre Geschichte (Bedeutung, Beispielsatz)
   const refs = [...Store.db.cards, ...Store.db.saved].filter(x => Content.storyIdOf(x.sentenceId) === id).length;
   if (refs) { toast(`Geht nicht: ${refs} ${refs === 1 ? "Wort" : "Wörter"} in Lernkartei/Merkliste ${refs === 1 ? "stammt" : "stammen"} aus dieser Geschichte.`); return; }
-  if (!Sync.config) { toast("Zum Löschen bitte zuerst den Abgleich über GitHub einrichten."); return; }
+  await Sync.ready;
+  if (!Sync.config) { toast(Sync.mode === "server" ? "Zum Löschen bitte zuerst im Profil anmelden." : "Zum Löschen bitte zuerst den Abgleich über GitHub einrichten."); return; }
   if (!confirm(`„${m.titleJp}“ auf allen Geräten löschen?`)) return;
   try {
     await OwnStories.remove(id);
@@ -793,7 +853,7 @@ Sync.onUpdate((st, what) => {
     KanjiSuggest.refresh().catch(err => console.warn(err));
   }
   if (what === "imported") {
-    toast("Lernstand von GitHub übernommen");
+    toast(Sync.mode === "server" ? "Lernstand vom Server übernommen" : "Lernstand von GitHub übernommen");
     // Laufende Geschichte oder Abfrage nicht unterbrechen
     if (!["player", "check", "kana"].includes(currentView)) showView(currentView);
     return;
@@ -838,15 +898,40 @@ $("#profile").addEventListener("click", e => {
     if (!confirm("Abgleich trennen? Das Token wird aus diesem Browser gelöscht; der Lernstand bleibt hier und auf GitHub erhalten.")) return;
     Sync.disconnect();
     RENDER.profile();
+  } else if (act.dataset.act === "acc-toggle") {
+    accountForm = accountForm === "login" ? "register" : "login";
+    $("#sync-panel").innerHTML = syncPanel();
+    $("#acc-user").focus();
+  } else if (act.dataset.act === "acc-logout") {
+    // Gemeinsam genutzter Computer: auf Wunsch auch den Lernstand aus diesem Browser löschen
+    const clear = confirm("Abmelden. Soll der Lernstand zusätzlich aus diesem Browser gelöscht werden?\n\nOK = löschen (z. B. fremder Computer) · Abbrechen = hier behalten");
+    act.disabled = true;
+    Sync.logout()
+      .then(() => {
+        if (!clear) { toast("Abgemeldet"); RENDER.profile(); return; }
+        for (const k of ["monogatari-v1", "binjeru-sync-server", "binjeru-eigene-geschichten", "binjeru-kanji-vorschlaege", "binjeru-werkstatt"]) {
+          try { localStorage.removeItem(k); } catch { /* egal */ }
+        }
+        location.reload();
+      })
+      .catch(err => { toast(err.message); act.disabled = false; });
+  } else if (act.dataset.act === "gh-import") {
+    act.disabled = true;
+    toast("Hole Daten aus GitHub …");
+    Sync.importFromGitHub($("#gh-repo").value, $("#gh-token").value,
+      () => confirm("Auf dem Server liegt schon ein Lernstand bzw. Geschichten. Mit den Daten aus GitHub überschreiben?"))
+      .then(async res => {
+        if (!res) return;
+        await Promise.all([OwnStories.refresh(true), KanjiSuggest.refresh(true)]).catch(err => console.warn(err));
+        const parts = [res.lernstand && "Lernstand", res.stories && `${res.stories} ${res.stories === 1 ? "Geschichte" : "Geschichten"}`, res.kanji && "Kanji-Vorschläge"].filter(Boolean);
+        toast(`Übernommen: ${parts.join(", ")}`);
+      })
+      .catch(err => toast(`Übernehmen fehlgeschlagen: ${err.message}`))
+      .finally(() => { if (currentView === "profile") RENDER.profile(); });
   } else if (act.dataset.act === "sync-remote" || act.dataset.act === "sync-local") {
     Sync.resolve(act.dataset.act === "sync-remote" ? "remote" : "local").then(() => RENDER.profile());
   } else if (act.dataset.act === "export") {
-    const blob = new Blob([Store.exportJson()], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `binjeru-sicherung-${todayStr()}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    downloadBackup();
   } else if (act.dataset.act === "reset") {
     if (!confirm("Wirklich den gesamten Lernstand löschen (Merkliste, Lernkartei, Kanji, Fortschritt)?")) return;
     Store.reset();
@@ -857,9 +942,46 @@ $("#profile").addEventListener("click", e => {
 $("#profile").addEventListener("change", e => {
   if (e.target.id !== "import-file" || !e.target.files[0]) return;
   e.target.files[0].text().then(text => {
-    try { Store.importJson(text); toast("Sicherung geladen"); RENDER.profile(); }
-    catch (err) { toast(`Laden fehlgeschlagen: ${err.message}`); }
+    try { Store.importJson(text); }
+    catch (err) { toast(`Laden fehlgeschlagen: ${err.message}`); return; }
+    RENDER.profile();
+    // Server: die gewählte Sicherung ersetzt den Stand auf dem Server (bewusste Wahl, keine Konfliktfrage)
+    if (!(Sync.config && Sync.config.server)) { toast("Sicherung geladen"); return; }
+    Sync.replaceRemote()
+      .then(() => toast("Sicherung geladen und auf dem Server gespeichert"))
+      .catch(err => toast(`Sicherung geladen, aber nicht auf dem Server gespeichert: ${err.message}`))
+      .finally(() => { if (currentView === "profile") RENDER.profile(); });
   });
+});
+function downloadBackup() {
+  const blob = new Blob([Store.exportJson()], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `binjeru-sicherung-${todayStr()}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+// Server-Konto: Anmelden/Konto erstellen, Passwort ändern
+$("#profile").addEventListener("submit", e => {
+  const form = e.target;
+  if (!["account-form", "password-form"].includes(form.id)) return;
+  e.preventDefault();
+  const btn = form.querySelector("[type=submit]");
+  let job;
+  if (form.id === "account-form") {
+    const user = $("#acc-user").value, pass = $("#acc-pass").value;
+    if (accountForm === "register" && pass !== $("#acc-pass2").value) { toast("Die Passwörter stimmen nicht überein"); return; }
+    // Ein anderes Konto ersetzt den Lernstand in diesem Browser: Ungesichertes des bisherigen Kontos erst sichern
+    const prev = Sync.unsavedOwner(user);
+    if (prev && confirm(`Auf diesem Gerät liegt ein nicht gesicherter Lernstand von ${prev}. Erst als Sicherung herunterladen?`)) downloadBackup();
+    job = (accountForm === "register" ? Sync.register(user, pass) : Sync.login(user, pass))
+      .then(() => { accountForm = "login"; toast(`Angemeldet als ${Sync.config ? Sync.config.username : user}`); });
+  } else {
+    job = Sync.changePassword($("#pw-old").value, $("#pw-new").value).then(() => toast("Passwort geändert"));
+  }
+  btn.disabled = true;
+  job.then(() => { if (currentView === "profile") RENDER.profile(); })
+    .catch(err => { toast(err.message); btn.disabled = false; });
 });
 
 RENDER.kana = () => KanaPractice.refresh();

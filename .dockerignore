@@ -1,0 +1,7 @@
+.git
+.smartcode
+tools
+node_modules
+server/server.test.js
+Dockerfile
+.dockerignore

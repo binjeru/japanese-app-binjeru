@@ -1,6 +1,6 @@
 "use strict";
 // Vorschläge für die Heisig-Kartei: Schlüsselwort und Merkgeschichte je Rahmen aus dem eigenen
-// Anki-Deck. Sie liegen nur im privaten Daten-Repo (kanji-vorschlaege.json) – Heisigs Schlüsselwörter
+// Anki-Deck. Sie liegen nur im privaten Daten-Repo bzw. auf dem Binjeru-Server (kanji-vorschlaege.json) – Heisigs Schlüsselwörter
 // sind urheberrechtlich geschützt und gehören nicht ins öffentliche App-Repo. Die App hält eine Kopie
 // im Browser und holt beim Abgleich eine neuere Fassung.
 
@@ -19,14 +19,23 @@ const KanjiSuggest = (() => {
 
   // Ergebnis: true, wenn neue Vorschläge geladen wurden
   function refresh(force = false) {
-    if (typeof Sync === "undefined" || !Sync.config) return Promise.resolve(false);
+    if (typeof Sync === "undefined") return Promise.resolve(false);
+    if (!Sync.config) return Sync.ready.then(() => Sync.config ? refresh(force) : false);
     if (refreshing) return refreshing;
     if (!force && Date.now() - lastRefresh < MIN_GAP) return Promise.resolve(false);
     refreshing = (async () => {
       const list = await Sync.files.list("");
       const meta = list.find(f => f.name === FILE);
       lastRefresh = Date.now();
-      if (!meta || (cache && cache.sha === meta.sha)) return false;
+      if (!meta) {
+        // Kein Vorschlag in diesem Konto/Repo: eine Kopie von früher (z. B. anderes Konto) verwerfen
+        if (!cache) return false;
+        cache = null;
+        try { localStorage.removeItem(KEY); } catch { /* egal */ }
+        listeners.forEach(fn => fn());
+        return true;
+      }
+      if (cache && cache.sha === meta.sha) return false;
       const file = await Sync.files.get(FILE);
       cache = { sha: file.sha, data: JSON.parse(file.text) };
       try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch { console.warn("Kanji-Vorschläge konnten nicht gespeichert werden"); }

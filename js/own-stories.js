@@ -1,5 +1,5 @@
 "use strict";
-// Eigene Geschichten: liegen im privaten Daten-Repo (Ordner geschichten/, je Geschichte eine JSON-Datei
+// Eigene Geschichten: liegen im privaten Daten-Repo bzw. auf dem Binjeru-Server (Ordner geschichten/, je Geschichte eine JSON-Datei
 // { catalog, story }) und werden von der Werkstatt dorthin übernommen. Die App hält eine Kopie im
 // Browser, damit sie sofort und auch offline da sind, und gleicht sie über js/sync.js ab.
 
@@ -26,7 +26,7 @@ const OwnStories = (() => {
   // Liste im Repo mit der Kopie vergleichen; geänderte Geschichten holen, gelöschte entfernen.
   // Ergebnis: true, wenn sich etwas geändert hat.
   function refresh(force = false) {
-    if (!Sync.config) return Promise.resolve(false);
+    if (!Sync.config) return Sync.ready.then(() => Sync.config ? refresh(force) : false);
     if (refreshing) return refreshing;
     if (!force && Date.now() - lastRefresh < MIN_GAP) return Promise.resolve(false);
     refreshing = (async () => {

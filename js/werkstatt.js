@@ -480,7 +480,7 @@ const Werkstatt = (() => {
       const res = await OwnStories.publish(storyData());
       save();
       toast(res.replaced ? "Geschichte ersetzt – erscheint auf allen Geräten in der Bibliothek" : "Geschichte übernommen – erscheint auf allen Geräten in der Bibliothek");
-      $id("w-publish-note").innerHTML = `✓ „${escapeHtml(m.titleJp)}“ liegt in deinem Daten-Repo. <a href="index.html">Zur App</a>`;
+      $id("w-publish-note").innerHTML = `✓ „${escapeHtml(m.titleJp)}“ liegt ${Sync.config && Sync.config.server ? "auf dem Server" : "in deinem Daten-Repo"}. <a href="index.html">Zur App</a>`;
     } catch (err) {
       toast(`Übernehmen fehlgeschlagen: ${err.message}`);
     } finally { btn.disabled = false; }

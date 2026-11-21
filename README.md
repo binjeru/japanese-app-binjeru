@@ -24,7 +24,7 @@ Für die Sprachausgabe braucht der Browser eine japanische Stimme – in Edge un
   - *Paare finden*: 6 japanische Wörter aus Lernkartei und Merkliste ihren Bedeutungen zuordnen, mit Zeit, Fehlern und Bestzeit
 - **Shadowing** – Sätze hören und in der Pause laut nachsprechen: Quelle wählen (★ Favoriten – Standard –, Fach 1–5, alle Lernkarten, Merkliste oder eine Geschichte); Favoriten nach Geschichte und/oder Lernkartei-Fach filterbar. Sätze werden mit ☆ als Favorit markiert: beim Lesen, im Hörmodus, auf der Lernkarte nach dem Aufdecken und in der Shadowing-Liste, einzelne Sätze an- oder abwählen, Wiederholungen pro Satz (1–10), Pause (2–8 s, mindestens Satzlänge + 0,5 s) und Tempo einstellen. Die Sätze laufen in Schleife, bis man stoppt – auch bei ausgeschaltetem Bildschirm (Pausen sind Stille im selben Audio-Element statt Timer; Steuerung über den Sperrbildschirm). Text, Furigana und Übersetzung zuschaltbar; Sätze ohne Aufnahme (Browser-Stimme) nur bei eingeschaltetem Bildschirm. Zähler, wie oft jeder Satz gehört wurde (heute / insgesamt)
 - **Kanji** – eigenständige Heisig-Kartei („Die Kanji lernen und behalten 1“, 2200 Rahmen): Rahmen strikt in Heisigs Reihenfolge freischalten, Schlüsselwort und Merkgeschichte als Vorschlag aus dem eigenen Anki-Deck übernehmen oder selbst schreiben (die Vorschläge liegen nur im privaten Daten-Repo als `kanji-vorschlaege.json`, nicht in der App), Strichfolge als Animation (Strich für Strich, der aktuelle rot); Abfrage vom Schlüsselwort zum Kanji – mit dem Finger auf die Zeichenfläche zeichnen (die App vergleicht Strichzahl, Form, Lage, Richtung und Reihenfolge grob mit KanjiVG und schlägt eine Bewertung vor) oder auf Papier schreiben und aufdecken. Neue Rahmen pro Tag einstellbar, bereits Gelerntes übernehmbar. In den Wortdetails der Geschichten steht nur zur Info, welche Rahmen die Kanji eines Wortes haben
-- **Profil** – Kacheln mit Statistik (die meisten führen per Klick in ihre Rubrik), bekannte/aktive/gemerkte Wörter, Hörstatistik, Themen, Sicherung (Export/Import), Abgleich über GitHub, Kana-Übung
+- **Profil** – Kacheln mit Statistik (die meisten führen per Klick in ihre Rubrik), bekannte/aktive/gemerkte Wörter, Hörstatistik, Themen, Sicherung (Export/Import), Abgleich (Konto auf dem Server oder GitHub), Kana-Übung
 - **Top 2000** (über das Profil) – die 2000 häufigsten lernbaren Wörter des Japanischen mit Lesung und Bedeutung, eingefärbt nach Lernstand (gefestigt, Lernkartei, Merkliste, in Geschichten noch offen, noch in keiner Geschichte); als Raster in Blöcken zu 250 mit Filter oder als **Wandteppich**: ein Holzschnitt unter 2000 Fäden in Rangfolge, das Motiv ist kaum zu erahnen – gefestigte Wörter zeigen ihren Faden in voller Farbe, Wörter in der Lernkartei als Ahnung (Motiv wählbar). Wörter, die in keiner Geschichte vorkommen, lassen sich direkt als bekannt markieren
 
 **Abgleich zwischen Handy und Computer:** Der Lernstand kann automatisch über ein *privates* GitHub-Repo
@@ -35,6 +35,20 @@ Token im Profil unter „Abgleich über GitHub“ eintragen – auf jedem Gerät
 des Geräts; öffentliche Repos lehnt die App ab, weil der Lernstand eigene Heisig-Schlüsselwörter und Geschichten enthält.
 Abgeglichen wird beim Öffnen der App, beim Zurückwechseln und einige Sekunden nach jeder Änderung. Wurde auf beiden
 Geräten seit dem letzten Abgleich gelernt, fragt die App im Profil, welcher Stand gelten soll.
+
+**Server-Version mit Konto:** Läuft die App auf dem eigenen Binjeru-Server (`server/`), erkennt sie das beim Start
+(`GET /api/me`) und zeigt im Profil „Konto & Abgleich“: anmelden oder ein Konto (Benutzername und Passwort)
+erstellen. Angemeldet liegt der Lernstand pro Konto in SQLite (eine kleine Dateiablage mit denselben Dateien wie
+im Daten-Repo; Schema in `server/schema.sql`, D1-kompatibel) und wird genauso abgeglichen wie über GitHub.
+Ohne Anmeldung arbeitet die App nur lokal. Beim ersten Anmelden in einem Browser mit Lernstand und leerem Konto
+wird der Lernstand hochgeladen, haben beide Daten, fragt die App. Meldet sich in einem Browser ein anderes Konto
+an, wird der fremde lokale Stand nie in dieses Konto hochgeladen. Beim Abmelden kann man den Lernstand zusätzlich
+aus dem Browser löschen (fremde Computer). Alte Daten kommen so auf den Server:
+- **Sicherung laden** (Profil → Daten): ersetzt den Stand auf dem Server sofort.
+- **Alte Daten aus GitHub übernehmen** (Profil → Konto & Abgleich): Repo und Token angeben; Lernstand, eigene
+  Geschichten und Kanji-Vorschläge werden auf den Server kopiert. Das Token wird dafür nur im Speicher gehalten.
+
+Ohne Server (GitHub Pages) bleibt alles wie oben beschrieben.
 
 Tastatur: Player `Leertaste` Play/Pause, `←`/`→` Satz, `R` Satz wiederholen · Check/Lernkartei `Leertaste` aufdecken, `1` Noch nicht, `2` Gewusst · `Esc` schließt die Wortdetails.
 
@@ -47,8 +61,8 @@ sw.js            Service Worker: immer zuerst frisch vom Server, Reserve für of
 js/content.js    bereitet Geschichten auf: Satz-IDs, Wortvorkommen, Häufigkeiten
 js/scheduler.js  Wiederholungsplanung – reine Funktionen, getestet in js/scheduler.test.js
 js/store.js      Datenschicht (localStorage): Merkliste, Karten, Wiederholungshistorie, Fortschritt
-js/sync.js       Abgleich des Lernstands über ein privates GitHub-Repo (Contents-API)
-js/own-stories.js eigene Geschichten aus dem Daten-Repo: Kopie im Browser, Abgleich, Übernehmen, Löschen
+js/sync.js       Abgleich des Lernstands: Binjeru-Server (Konto) oder privates GitHub-Repo (Contents-API)
+js/own-stories.js eigene Geschichten aus dem Daten-Repo bzw. vom Server: Kopie im Browser, Abgleich, Übernehmen, Löschen
 js/speech.js     Sprachausgabe (Platzhalter bis echte Aufnahmen vorliegen)
 js/strokes.js    lädt und animiert Strichfolgen (KanjiVG)
 js/kanji-draw.js Zeichenfläche der Kanji-Abfrage und grober Abgleich mit den KanjiVG-Strichen
