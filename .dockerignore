@@ -5,3 +5,4 @@ node_modules
 server/server.test.js
 Dockerfile
 .dockerignore
+.gitea

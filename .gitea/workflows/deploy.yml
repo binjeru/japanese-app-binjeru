@@ -1,0 +1,41 @@
+# Push to main: build the image and push it to Gitea's container registry
+# (gitea.mauro.top/urogna/binjeru); cPloy's binjeru app pulls :latest (auto-update).
+# Same setup as find-home: the `main` runner has Docker but no Node, so the checkout
+# is plain git. REGISTRY_TOKEN is an access token with write:package scope (the job
+# token gets no package scope, https://github.com/go-gitea/gitea/issues/23642).
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: gitea.mauro.top
+  IMAGE: gitea.mauro.top/urogna/binjeru
+
+jobs:
+  image:
+    runs-on: main
+    steps:
+      - name: Check out
+        run: |
+          git init -q .
+          git fetch -q --depth 1 "https://oauth2:${{ github.token }}@${REGISTRY}/${{ github.repository }}.git" "${{ github.sha }}"
+          git checkout -qf FETCH_HEAD
+          git clean -qfdx
+
+      - name: Test server
+        run: docker run --rm -e INSECURE_COOKIES=1 -v "$PWD:/app" -w /app oven/bun:1-alpine bun test server/
+
+      - name: Log in to the registry
+        run: printf '%s' "${{ secrets.REGISTRY_TOKEN }}" | docker login "$REGISTRY" -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and push
+        run: |
+          docker build --pull -t "$IMAGE:${{ github.sha }}" -t "$IMAGE:latest" .
+          docker push "$IMAGE:${{ github.sha }}"
+          docker push "$IMAGE:latest"
