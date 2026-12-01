@@ -48,6 +48,12 @@ aus dem Browser löschen (fremde Computer). Alte Daten kommen so auf den Server:
 - **Alte Daten aus GitHub übernehmen** (Profil → Konto & Abgleich): Repo und Token angeben; Lernstand, eigene
   Geschichten und Kanji-Vorschläge werden auf den Server kopiert. Das Token wird dafür nur im Speicher gehalten.
 
+**Offline lernen:** Gelerntes liegt immer zuerst im Browser und wird abgeglichen, sobald der Server wieder da ist (nach
+einem Ausfall versucht es die App jede Minute). Die App startet auch ohne Netz, bei Serverfehlern (5xx) und bei einem sehr
+langsamen Server aus ihrer Reserve; unter Profil → „Offline lernen“ lässt sich alles vorab speichern (braucht https).
+Ein Hinweis in der Kopfzeile zeigt, wenn etwas noch nicht abgeglichen ist. Liegt auf dem Server ein älterer Stand als im
+Browser (z. B. zurückgespielte Sicherung), fragt die App, statt ihn zu übernehmen.
+
 Ohne Server (GitHub Pages) bleibt alles wie oben beschrieben.
 
 Tastatur: Player `Leertaste` Play/Pause, `←`/`→` Satz, `R` Satz wiederholen · Check/Lernkartei `Leertaste` aufdecken, `1` Noch nicht, `2` Gewusst · `Esc` schließt die Wortdetails.
@@ -62,6 +68,7 @@ js/content.js    bereitet Geschichten auf: Satz-IDs, Wortvorkommen, Häufigkeite
 js/scheduler.js  Wiederholungsplanung – reine Funktionen, getestet in js/scheduler.test.js
 js/store.js      Datenschicht (localStorage): Merkliste, Karten, Wiederholungshistorie, Fortschritt
 js/sync.js       Abgleich des Lernstands: Binjeru-Server (Konto) oder privates GitHub-Repo (Contents-API)
+js/offline.js    Offline speichern, Hinweis auf nicht Abgeglichenes
 js/own-stories.js eigene Geschichten aus dem Daten-Repo bzw. vom Server: Kopie im Browser, Abgleich, Übernehmen, Löschen
 js/speech.js     Sprachausgabe (Platzhalter bis echte Aufnahmen vorliegen)
 js/strokes.js    lädt und animiert Strichfolgen (KanjiVG)

@@ -62,6 +62,8 @@ kbd { font-size: .7rem; opacity: .7; border: 1px solid currentColor; border-radi
 }
 .brand { font-weight: 700; font-size: 1.15rem; white-space: nowrap; }
 .brand-jp { font-family: var(--jp); color: var(--accent); margin-right: 4px; }
+.sync-chip { border: 1px solid var(--accent); color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 4px 10px; font-size: .78rem; white-space: nowrap; cursor: pointer; }
+.sync-chip[hidden] { display: none; }
 .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
 .tabs button {

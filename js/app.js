@@ -750,6 +750,7 @@ RENDER.profile = () => {
     </div>
     ${ownStoriesPanel()}
     <div class="panel" id="sync-panel">${syncPanel()}</div>
+    <div class="panel" id="offline-panel">${Offline.panel()}</div>
     <div class="panel">
       <h3>Daten</h3>
       <p class="hint">${Sync.config && Sync.config.server
@@ -807,12 +808,17 @@ function syncLine(cfg, st) {
 }
 function conflictBox(c, where, from) {
   const fmt = t => t ? new Date(t).toLocaleString("de-CH", { dateStyle: "short", timeStyle: "short" }) : "unbekannt";
-  return `<p class="hint sync-error">${where[0].toUpperCase() + where.slice(1)} liegt ein anderer Stand (geändert ${fmt(c.remote.data.updatedAt)}),
-      und hier wurde seit dem letzten Abgleich ebenfalls gelernt (${fmt(c.local)}). Welcher Stand soll gelten?
+  const n = k => `${k.toLocaleString("de-CH")} Abfragen`;
+  const buttons = ["sync-remote", "sync-local"].map(a => `<button class="${(a === "sync-local") === !!c.older ? "primary" : "secondary"}" data-act="${a}">${a === "sync-remote" ? `Stand ${from} übernehmen` : "Diesen Stand hochladen"}</button>`);
+  if (c.older && !c.dirty) return `<p class="hint sync-error">${where[0].toUpperCase() + where.slice(1)} liegt ein <b>älterer</b> Stand
+      (${n(c.remoteN)}, geändert ${fmt(c.remote.data.updatedAt)}) als hier (${n(c.localN)}, ${fmt(c.local)}) – vielleicht wurde dort eine
+      alte Sicherung zurückgespielt. Meist ist „Diesen Stand hochladen“ richtig. Der andere wird überschrieben.</p>
+      <div class="row wrap">${buttons[1]}${buttons[0]}</div>`;
+  return `<p class="hint sync-error">${where[0].toUpperCase() + where.slice(1)} liegt ein anderer Stand (${n(c.remoteN)}, geändert ${fmt(c.remote.data.updatedAt)}),
+      und hier wurde seit dem letzten Abgleich ebenfalls gelernt (${n(c.localN)}, ${fmt(c.local)}). Welcher Stand soll gelten?
       Der andere wird überschrieben.</p>
       <div class="row wrap">
-        <button class="primary" data-act="sync-remote">Stand ${from} übernehmen</button>
-        <button class="secondary" data-act="sync-local">Diesen Stand hochladen</button>
+        ${buttons.join("\n        ")}
       </div>`;
 }
 // Server-Modus: Konto anmelden/erstellen bzw. Abgleich, Passwort, alte Daten aus GitHub

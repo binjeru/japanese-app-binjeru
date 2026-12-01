@@ -26,6 +26,8 @@ const KanjiStrokes = (() => {
     }
     return loading[file];
   }
+  // Alle Strichdateien bis zu diesem Rahmen (zum Offline-Speichern)
+  const files = total => Array.from({ length: Math.ceil(total / BLOCK) }, (_, i) => fileFor(i * BLOCK + 1));
   const get = kanji => data[kanji] || null;
 
   // Zeichnet das Kanji als SVG; animate = Striche nacheinander zeichnen
@@ -60,5 +62,5 @@ const KanjiStrokes = (() => {
     });
   }
 
-  return { add, load, get, render, fileFor };
+  return { add, load, get, render, fileFor, files };
 })();

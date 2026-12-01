@@ -24,6 +24,8 @@ const Sync = (() => {
   const KANJI = "kanji-vorschlaege.json";
   const API = "https://api.github.com";
   const DELAY = 4000;
+  const RETRY = 60000;                      // nach einem Serverausfall von selbst wieder versuchen
+  const TIMEOUT = 60000;                    // hängende Serveranfragen abbrechen
 
   let mode = null;   // "github" | "server", sobald `ready` erfüllt ist
   let user = null;   // Server: angemeldeter Benutzername, sonst null
@@ -114,7 +116,7 @@ const Sync = (() => {
     let res;
     try {
       res = await fetch(`api/${path}`, {
-        method, cache: "no-store", credentials: "same-origin",
+        method, cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(TIMEOUT),
         ...(method !== "GET" ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) } : {}),
       });
     } catch { throw new Error("Server nicht erreichbar"); }
@@ -183,6 +185,18 @@ const Sync = (() => {
     listeners.forEach(fn => fn(state, "imported"));
   }
 
+  // Hat der entfernte Stand weniger Abfragen als dieser (die Protokolle wachsen nur) oder ist er deutlich
+  // früher geändert, wurde dort vermutlich eine alte Sicherung zurückgespielt
+  const reviewsOf = d => ((d.reviews || []).length) + (((d.heisig || {}).reviews || []).length);
+  function looksOlder(remote, local) {
+    return reviewsOf(remote) < reviewsOf(local) || (remote.updatedAt || 0) < (local.updatedAt || 0) - 10 * 60000;
+  }
+  const conflict = (remote, dirty) => {
+    state.conflict = { remote, local: Store.db.updatedAt, dirty, older: looksOlder(remote.data, Store.db),
+      remoteN: reviewsOf(remote.data), localN: reviewsOf(Store.db) };
+    set("conflict");
+  };
+
   // ---------- Abgleich ----------
   async function run() {
     if (!active() || state.conflict) return;
@@ -197,11 +211,15 @@ const Sync = (() => {
         if (cfg.foreign) Store.reset();
         await upload(null);
       }
-      else if (remoteChanged && !dirty) await adopt(remote);
+      else if (remoteChanged && !dirty) {
+        // Nie stillschweigend auf einen älteren Stand zurückfallen (ausser der lokale gehört einem anderen Konto)
+        if (cfg.sha && !cfg.foreign && looksOlder(remote.data, Store.db)) { conflict(remote, false); return; }
+        await adopt(remote);
+      }
       else if (remoteChanged && dirty) {
         // Erster Abgleich auf einem Gerät ohne eigenen Lernstand: einfach übernehmen
         if (!cfg.sha && isEmpty(Store.db)) await adopt(remote);
-        else { state.conflict = { remote, local: Store.db.updatedAt }; set("conflict"); return; }
+        else { conflict(remote, true); return; }
       } else if (dirty) await upload(remote.sha);
       // Auch ohne Änderung gilt: eben erfolgreich nachgesehen
       cfg.lastSync = Date.now();
@@ -209,7 +227,10 @@ const Sync = (() => {
       set("ok");
     } catch (err) {
       if (err.status === 409 || err.status === 422) again = true;   // Datei wurde zwischendurch geändert
-      if (active()) set("error", err.message);
+      if (active()) {
+        set("error", err.message);
+        if (!err.status || err.status >= 500) { clearTimeout(timer); timer = setTimeout(now, RETRY); }
+      }
     }
   }
   function isEmpty(db) {
@@ -407,7 +428,7 @@ const Sync = (() => {
     if (res && res.ok && data && data.username) { mode = "server"; signedIn(data.username); }
     else if (res && res.status === 401 && data) { mode = "server"; cfg = stored; }
     // Offline auf dem Server-Origin: mit dem gemerkten Konto weiterzählen, abgeglichen wird später
-    else if (!data && stored && stored.rev != null) { mode = "server"; cfg = stored; user = stored.owner; }
+    else if ((!data || res.status >= 500) && stored && stored.rev != null) { mode = "server"; cfg = stored; user = stored.owner; }
     else { mode = "github"; cfg = load(KEY); }
     if (pending) { pending = false; changed(); }
     set(active() ? "idle" : "off");
@@ -434,6 +455,8 @@ const Sync = (() => {
     files: fileApi,
     get state() { return state; },
     get mode() { return mode; },
+    // Änderungen in diesem Browser, die noch nicht abgeglichen sind
+    get unsaved() { return cfg && cfg.rev != null ? Math.max(0, cfg.rev - cfg.syncedRev) : 0; },
     get config() {
       if (!active()) return null;
       return mode === "server"
