@@ -333,6 +333,19 @@ button.rate.good { color: var(--good); } button.rate.good:hover { background: va
 .box4 { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); border-top: 6px solid var(--b1); display: flex; flex-direction: column; gap: 2px; }
 .box4-2 { border-top-color: var(--b2); } .box4-3 { border-top-color: var(--b3); } .box4-4 { border-top-color: var(--b4); } .box4-5 { border-top-color: var(--b5); }
 .boxes4.boxes5 { grid-template-columns: repeat(5, 1fr); }
+/* Vorschau der nächsten Tage */
+.forecast { padding: 14px 16px; }
+.forecast-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.forecast h3 { margin: 0; font-size: 1.05rem; }
+.forecast .hint { margin: 0; }
+.forecast-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 10px 0 8px; }
+.fc-day { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.fc-day b { font-size: .95rem; line-height: 1.2; }
+.fc-day small { font-size: .72rem; color: var(--muted); }
+.fc-track { height: 44px; width: 100%; max-width: 34px; display: flex; align-items: flex-end; }
+.fc-track span { display: block; width: 100%; min-height: 2px; background: var(--muted); opacity: .45; border-radius: 4px 4px 0 0; }
+.fc-next .fc-track span { background: var(--accent); opacity: 1; }
+.fc-next b, .fc-next small { color: var(--accent); font-weight: 700; }
 .ok-line { color: var(--good); font-weight: 600; margin: 0 0 8px; }
 .gate-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .story-hero.locked .tapestry { filter: grayscale(.7); opacity: .7; }

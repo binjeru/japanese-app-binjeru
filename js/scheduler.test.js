@@ -112,6 +112,14 @@ test("Neue Karten: Tageslimit minus heute aktivierte minus Rückfälle", () => {
   eq(S.newAllowance(12, 10, 5), 0, "nie negativ");
 });
 
+test("Vorschau: nächste Tage, offene von heute nicht, Überlauf zählt zu morgen", () => {
+  const cards = [card(1, at(18, 4)), card(2, at(18, 4)), card(3, at(20, 4)), card(5, at(30, 4)), card(2, at(17, 4))];
+  const deck = { cards, reviews: [], activations: {} };
+  eq(S.forecast(deck, T0).join(), "2,0,1,0,0,0,0");
+  for (let i = 0; i < 60; i++) cards.push(card(4, at(10, 4)));
+  eq(S.forecast(deck, T0)[0], 2 + 11, "61 fällig, 50 heute, 11 morgen");
+});
+
 test("Alte Karten werden auf Fächer abgebildet", () => {
   eq(S.migrate({ id: "a", state: "learning", intervalDays: 0 }).box, 1);
   eq(S.migrate({ id: "b", state: "review", intervalDays: 3 }).box, 2);

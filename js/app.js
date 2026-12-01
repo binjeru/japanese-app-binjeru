@@ -84,6 +84,23 @@ function fmtDue(t) {
 }
 const estMinutes = story => Math.max(1, Math.round(story.flat.reduce((n, s) => n + s.text.length, 0) * 0.28 / 60));
 
+// Vorschau der nächsten 7 Tage (Wörter und Kanji): fällige Karten pro Tag, morgen hervorgehoben
+function forecastHtml(counts, openToday, now = Date.now()) {
+  const max = Math.max(...counts, 1), limit = Scheduler.MAX_REVIEWS_PER_DAY;
+  const day = i => new Date(Scheduler.inDays(now, i + 1));
+  return `
+    <div class="panel forecast">
+      <div class="forecast-head"><h3>Nächste Tage</h3><span class="hint">morgen <b>${counts[0]}</b> fällig</span></div>
+      <div class="forecast-days">${counts.map((n, i) => `
+        <div class="fc-day ${i ? "" : "fc-next"}" title="${day(i).toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long" })}: ${n} fällig">
+          <b>${n}</b>
+          <div class="fc-track"><span style="height:${Math.round((n / max) * 100)}%"></span></div>
+          <small>${i ? day(i).toLocaleDateString("de-CH", { weekday: "short" }).replace(".", "") : "morgen"}</small>
+        </div>`).join("")}</div>
+      <p class="hint">Nach heutigem Stand. Jede neue Karte kommt morgen dazu.${openToday ? ` Noch ohne die ${openToday} offenen von heute.` : ""}${counts.some(n => n > limit) ? ` Abgefragt werden höchstens ${limit} pro Tag, der Rest am Folgetag.` : ""}</p>
+    </div>`;
+}
+
 // ---------- Heute ----------
 RENDER.today = () => {
   const now = Date.now();
@@ -95,6 +112,7 @@ RENDER.today = () => {
   const allowance = gate ? Store.newAllowance(now) : 0;
   const practiceN = Store.practiceCards(now).length;
   const kanjiDue = Heisig.dueQueue(now).length;
+  const tomorrow = Store.forecast(now)[0], kanjiTomorrow = Heisig.forecast(now)[0];
   const savedN = Store.db.saved.length;
   const started = prog.position > 0;
   const recent = [
@@ -127,14 +145,14 @@ RENDER.today = () => {
       </div>
     </div>
     <div class="stats">
-      <div class="stat"><b>${due}</b><span>Karten fällig</span></div>
+      <div class="stat"><b>${due}</b><span>Karten fällig<small>morgen ${tomorrow}</small></span></div>
       <div class="stat"><b>${gate ? allowance : "–"}</b><span>neue Karten heute möglich</span></div>
       <div class="stat"><b>${savedN}</b><span>Wörter in der Merkliste</span></div>
       <div class="stat"><b>${Store.streak()}</b><span>Lerntage in Folge</span></div>
     </div>
     <button class="panel today-kanji" data-goto="kanji">
       <span class="jp">漢</span>
-      <span><b>Kanji nach Heisig</b> · Rahmen ${Heisig.unlocked} von ${Heisig.TOTAL}${kanjiDue ? ` · <b>${kanjiDue}</b> fällig` : ""}</span>
+      <span><b>Kanji nach Heisig</b> · Rahmen ${Heisig.unlocked} von ${Heisig.TOTAL}${kanjiDue ? ` · <b>${kanjiDue}</b> fällig` : ""} · morgen ${kanjiTomorrow}</span>
       <span class="hint">→</span>
     </button>
     ${recent.length ? `<div class="panel"><h3>Zuletzt gelernt & gesammelt</h3><div class="chips">${recent.map(r =>
@@ -194,6 +212,10 @@ RENDER.saved = () => {
   let limitText = `Heute kannst du noch <b>${allowance}</b> ${allowance === 1 ? "neue Karte" : "neue Karten"} aktivieren.`;
   if (lapses) limitText += ` ${lapses} ${lapses === 1 ? "Platz ist" : "Plätze sind"} schon durch Karten belegt, die heute zurück in Fach 1 gefallen sind.`;
   if (allowance === 0) limitText = `Für heute ist Fach 1 voll (${limit} Karten inklusive Rückfälle).`;
+  if (gate) {
+    const tomorrow = Store.forecast()[0], plus = selected.size;
+    limitText += ` Morgen fällig: <b>${tomorrow}</b>${plus ? ` + ${plus} ausgewählt = <b>${tomorrow + plus}</b>` : ""}.`;
+  }
   if (gate) limitText += ` <button class="link" data-act="raise">Limit heute um 5 erhöhen</button>`;
   if (!gate) limitText = `🔒 Erst die Tagesabfrage erledigen (${Store.dueQueue().length} fällig) – dann kannst du neue Karten aktivieren. <button class="link" data-goto-session>Tagesabfrage starten</button>`;
 
@@ -466,6 +488,7 @@ const Deck = (() => {
           ${practice.length ? `<button class="secondary" data-act="start-practice">Fach 1 üben · ${practice.length} (zählt nicht)</button>` : ""}
           ${!due.length && Store.db.saved.length && allowance ? `<button class="secondary" data-goto="saved">＋ Neue Karten aus der Merkliste (${allowance} frei)</button>` : ""}        </div>
       </div>
+      ${Store.db.cards.length ? forecastHtml(Store.forecast(now), due.length, now) : ""}
       <div class="boxes4 boxes5">${boxes.map((cards, i) => {
         const b = i + 1;
         const dueN = cards.filter(c => Scheduler.isDue(c, now)).length;

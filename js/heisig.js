@@ -33,6 +33,7 @@ const Heisig = (() => {
   const lapsesToday = (now = Date.now()) => Scheduler.lapsesToday(deck(), now);
   const dueQueue = (now = Date.now()) => Scheduler.dueQueue(deck(), now);
   const dueTotal = (now = Date.now()) => Scheduler.dueTotal(deck(), now);
+  const forecast = (now = Date.now()) => Scheduler.forecast(deck(), now);
   const gateOpen = (now = Date.now()) => Scheduler.gateOpen(deck(), now);
   const practiceCards = (now = Date.now()) => Scheduler.practiceCards(deck(), now);
   const newAllowance = (now = Date.now()) => (gateOpen(now) ? Scheduler.allowance(deck(), now, h().newPerDay) : 0);
@@ -99,7 +100,7 @@ const Heisig = (() => {
 
   return {
     KANJI, TOTAL, frame, byKanji: k => byKanji[k] || null, cardOf, entry, suggestion, keyword, storyOf, promptText, status,
-    activatedToday, lapsesToday, dueQueue, dueTotal, gateOpen, practiceCards, newAllowance, nextFrame,
+    activatedToday, lapsesToday, dueQueue, dueTotal, forecast, gateOpen, practiceCards, newAllowance, nextFrame,
     learn, saveEntry, markLearnedUntil, review, practice, setNewPerDay,
     get unlocked() { return h().unlocked; }, get newPerDay() { return h().newPerDay; },
   };

@@ -66,6 +66,7 @@ const KanjiView = (() => {
         ${due ? `<p class="hint center">Erst die fälligen Kanji – danach kannst du neue Rahmen lernen. Nicht gewusst → zurück in Fach 1.</p>`
           : `<p class="hint center">${cards.length ? "✓ Tagesabfrage erledigt." : "Noch keine Kanji in der Kartei."}${nextDue && !Heisig.dueTotal(now) ? ` Nächste Abfrage ${fmtNext(nextDue.dueAt)}.` : ""}${Heisig.dueTotal(now) ? ` Für heute genug abgefragt – der Rest kommt morgen.` : ""}${next && !allowance && cards.length ? " Für heute sind genug neue Rahmen dazugekommen." : ""}</p>`}
       </div>
+      ${cards.length ? forecastHtml(Heisig.forecast(now), due, now) : ""}
       <div class="boxes4 boxes5 compact">${boxes.map((n, i) => `
         <div class="box4 box4-${i + 1}"><div class="box4-head"><b>Fach ${i + 1}</b><span>${Scheduler.BOX_NAMES[i + 1]}</span></div><div class="box4-count">${n}</div></div>`).join("")}
       </div>
