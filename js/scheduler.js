@@ -7,7 +7,8 @@
 //   • Ab dem nächsten Tag wird jede Karte bei Fälligkeit abgefragt („do or die“):
 //       gewusst     → ein Fach weiter (Fach 5 bleibt Fach 5, dann alle 90 Tage)
 //       nicht gewusst → zurück in Fach 1, am nächsten Tag wieder fällig
-//   • Abstände nach dem Eintritt ins Fach: Fach 1 täglich, 2 → 2 Tage, 3 → 5, 4 → 14, 5 → 35 Tage.
+//   • Abstände nach dem Eintritt ins Fach: Fach 1 täglich, 2 → 2 Tage, 3 → 5, dann für Kanji 4 → 14, 5 → 35 Tage,
+//     für Wörter kürzer (4 → 10, 5 → 25): nach 14 Tagen war dort nur noch gut zwei Drittel gewusst (Dezember 2026).
 //     Abstufung etwa ×2,5 wie bei SuperMemo/Anki; vgl. Cepeda u. a. (2008) zum Abstand im Verhältnis zur Behaltensdauer.
 //   • Rückfälle aus Fach 2–5 belegen Plätze des Tageslimits für neue Karten.
 
@@ -16,7 +17,8 @@ const Scheduler = (() => {
   const DAY = 24 * 60 * MIN;
   const DAY_STARTS_AT = 4;                           // ein Lerntag beginnt um 4 Uhr morgens
   const BOXES = 5;
-  const INTERVALS = [0, 1, 2, 5, 14, 35];            // Tage bis zur Abfrage nach Eintritt ins Fach
+  const INTERVALS = [0, 1, 2, 5, 14, 35];            // Kanji: Tage bis zur Abfrage nach Eintritt ins Fach
+  const WORD_INTERVALS = [0, 1, 2, 5, 10, 25];       // Wörter
   const LONG_TERM_INTERVAL = 90;                     // in Fach 5 gewusst → bleibt, wieder in 90 Tagen
   const MAX_NEW_PER_DAY = 20;                        // lässt sich pro Tag übersteuern (Store.raiseLimit)
   const MAX_REVIEWS_PER_DAY = 50;                    // Obergrenze der Tagesabfrage (z. B. nach Pausen)
@@ -47,11 +49,11 @@ const Scheduler = (() => {
   const boxOf = card => card.box;
 
   // Abfrage einer fälligen Karte. rating: "again" (Noch nicht) | "good" (Gewusst)
-  function review(card, rating, now) {
+  function review(card, rating, now, intervals = INTERVALS) {
     const c = { ...card, reviewCount: card.reviewCount + 1, lastReviewedAt: now };
     if (rating === "good") {
       c.correctCount++;
-      if (card.box < BOXES) { c.box = card.box + 1; c.dueAt = inDays(now, INTERVALS[c.box]); }
+      if (card.box < BOXES) { c.box = card.box + 1; c.dueAt = inDays(now, intervals[c.box]); }
       else c.dueAt = inDays(now, LONG_TERM_INTERVAL);
     } else {
       if (card.box > 1) c.lapseCount++;
@@ -81,6 +83,16 @@ const Scheduler = (() => {
     return { ...rest, box };
   }
 
+  // Wortkarten, die noch mit 35 Tagen in Fach 5 liegen, auf den kürzeren Abstand vorziehen. Wird dadurch
+  // höchstens morgen fällig (nie sofort). Schon angepasste Karten bleiben unverändert.
+  function shortenLongTerm(card, now) {
+    if (card.box !== BOXES || !card.lastReviewedAt) return card;
+    const days = Math.round((card.dueAt - dayStart(card.lastReviewedAt)) / DAY);
+    if (days !== INTERVALS[BOXES]) return card;
+    const dueAt = Math.max(inDays(card.lastReviewedAt, WORD_INTERVALS[BOXES]), Math.min(card.dueAt, inDays(now, 1)));
+    return { ...card, dueAt };
+  }
+
   // ---------- Tagesstand einer Kartei { cards, reviews, activations } ----------
   const dayKey = now => todayStr(dayStart(now));
   const reviewsToday = (deck, now) => deck.reviews.filter(r => !r.practice && sameDay(r.reviewedAt, now));
@@ -98,8 +110,8 @@ const Scheduler = (() => {
   const allowance = (deck, now, limit) => newAllowance(limit, activatedToday(deck, now), lapsesToday(deck, now));
 
   return {
-    MIN, DAY, BOXES, INTERVALS, LONG_TERM_INTERVAL, MAX_NEW_PER_DAY, MAX_REVIEWS_PER_DAY, BOX_NAMES,
-    dayStart, inDays, sameDay, newCard, boxOf, review, isDue, isPracticable, isLapse, queueOrder, newAllowance, migrate,
+    MIN, DAY, BOXES, INTERVALS, WORD_INTERVALS, LONG_TERM_INTERVAL, MAX_NEW_PER_DAY, MAX_REVIEWS_PER_DAY, BOX_NAMES,
+    dayStart, inDays, sameDay, newCard, boxOf, review, isDue, isPracticable, isLapse, queueOrder, newAllowance, migrate, shortenLongTerm,
     dayKey, reviewsToday, lapsesToday, activatedToday, dueTotal, dueQueue, gateOpen, practiceCards, allowance,
   };
 })();

@@ -440,7 +440,7 @@ const Check = (() => {
 const Deck = (() => {
   let S = null; // { mode: "due" | "practice", queue, revealed, done, good, again }
   let openBox = 0; // Fach, dessen Wortliste in der Übersicht aufgeklappt ist
-  const BOX_HELP = ["", "täglich", "nach 2 Tagen", "nach 5 Tagen", "nach 14 Tagen", "nach 35 Tagen, dann alle 90 Tage"];
+  const BOX_HELP = ["", "täglich", "nach 2 Tagen", "nach 5 Tagen", "nach 10 Tagen", "nach 25 Tagen, dann alle 90 Tage"];
 
   function renderOverview() {
     const now = Date.now();

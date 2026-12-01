@@ -33,7 +33,8 @@ const Store = (() => {
 
   // Karten der früheren Version (Lernphasen) auf die 5 Fächer abbilden
   function migrateCards() {
-    db.cards = db.cards.map(Scheduler.migrate);
+    const now = Date.now();
+    db.cards = db.cards.map(c => Scheduler.shortenLongTerm(Scheduler.migrate(c), now));
     db.heisig.cards = db.heisig.cards.map(Scheduler.migrate);
   }
 
@@ -147,7 +148,7 @@ const Store = (() => {
   // Abfrage einer fälligen Karte (verschiebt sie zwischen den Fächern)
   function review(cardId, rating, supportMode, now = Date.now()) {
     const i = db.cards.findIndex(c => c.id === cardId);
-    const { card, log } = Scheduler.review(db.cards[i], rating, now);
+    const { card, log } = Scheduler.review(db.cards[i], rating, now, Scheduler.WORD_INTERVALS);
     db.cards[i] = card;
     db.reviews.push({ id: `r-${db.reviews.length + 1}`, ...log, supportMode });
     touchDay(now);

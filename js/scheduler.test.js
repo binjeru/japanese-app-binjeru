@@ -23,7 +23,7 @@ test("Neue Karte: Fach 1, heute frei übbar, Abfrage erst morgen um 4 Uhr", () =
   eq(S.isDue(c, at(18, 9)), true, "morgen fällig"); eq(S.isPracticable(c, at(18, 9)), false);
 });
 
-test("Gewusst: ein Fach weiter mit 2 · 5 · 14 · 35 Tagen, in Fach 5 dann alle 90 Tage", () => {
+test("Gewusst (Kanji): ein Fach weiter mit 2 · 5 · 14 · 35 Tagen, in Fach 5 dann alle 90 Tage", () => {
   let c = card(1);
   let now = T0;
   for (const [box, days] of [[2, 2], [3, 5], [4, 14], [5, 35], [5, 90], [5, 90]]) {
@@ -31,6 +31,31 @@ test("Gewusst: ein Fach weiter mit 2 · 5 · 14 · 35 Tagen, in Fach 5 dann alle
     eq(r.card.box, box, "Fach"); eq(r.card.dueAt, S.inDays(now, days), `Abstand in Fach ${box}`);
     c = r.card; now = c.dueAt + 5 * 3600e3;
   }
+});
+
+test("Gewusst (Wörter): ein Fach weiter mit 2 · 5 · 10 · 25 Tagen, in Fach 5 dann alle 90 Tage", () => {
+  let c = card(1);
+  let now = T0;
+  for (const [box, days] of [[2, 2], [3, 5], [4, 10], [5, 25], [5, 90]]) {
+    const r = S.review(c, "good", now, S.WORD_INTERVALS);
+    eq(r.card.box, box, "Fach"); eq(r.card.dueAt, S.inDays(now, days), `Abstand in Fach ${box}`);
+    c = r.card; now = c.dueAt + 5 * 3600e3;
+  }
+});
+
+test("Fach 5 mit 35 Tagen wird auf 25 vorgezogen: nie sofort fällig, nur einmal, 90 Tage bleiben", () => {
+  const c = { ...card(5, S.inDays(T0, 35)), lastReviewedAt: T0 };
+  const a = S.shortenLongTerm(c, T0);
+  eq(a.dueAt, S.inDays(T0, 25)); eq(a.box, 5); eq(c.dueAt, S.inDays(T0, 35), "Eingabe unverändert");
+  eq(S.shortenLongTerm(a, T0), a, "kein zweites Mal");
+  const late = S.inDays(T0, 30) + 3600e3;
+  eq(S.shortenLongTerm(c, late).dueAt, S.inDays(late, 1), "frühestens morgen");
+  const due = S.inDays(T0, 36);
+  eq(S.shortenLongTerm(c, due).dueAt, c.dueAt, "schon fällige bleiben fällig");
+  const long = { ...c, dueAt: S.inDays(T0, 90) };
+  eq(S.shortenLongTerm(long, T0), long);
+  const b4 = { ...c, box: 4, dueAt: S.inDays(T0, 14) };
+  eq(S.shortenLongTerm(b4, T0), b4);
 });
 
 test("Nicht gewusst in Fach 2–5: zurück in Fach 1 (do or die), morgen wieder fällig, zählt als Rückfall", () => {

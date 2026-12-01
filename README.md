@@ -79,7 +79,7 @@ js/app.js        Navigation und übrige Ansichten
 **Wiederholungsplanung (Lernkartei mit 5 Fächern):**
 - Neue Karten liegen in Fach 1 und dürfen am selben Tag beliebig oft geübt werden – das zählt nicht.
 - Ab dem nächsten Tag wird bei Fälligkeit abgefragt („do or die“): gewusst → ein Fach weiter, nicht gewusst → zurück in Fach 1.
-- Abstände nach dem Eintritt ins Fach: Fach 1 täglich, Fach 2 nach 2 Tagen, Fach 3 nach 5, Fach 4 nach 14, Fach 5 nach 35 Tagen; in Fach 5 gewusst → bleibt dort, wieder in 90 Tagen (Abstufung ≈ ×2,5 wie bei SuperMemo/Anki).
+- Abstände nach dem Eintritt ins Fach: Fach 1 täglich, Fach 2 nach 2 Tagen, Fach 3 nach 5, dann bei Wörtern Fach 4 nach 10, Fach 5 nach 25 Tagen, bei Kanji 14 und 35; in Fach 5 gewusst → bleibt dort, wieder in 90 Tagen (Abstufung ≈ ×2,5 wie bei SuperMemo/Anki).
 - Reihenfolge der Tagesabfrage: Fach 1 zuerst, dann die übrigen; höchstens 50 Karten pro Tag (der Rest kommt am nächsten Tag).
 - Freie Plätze für neue Karten: 20 (plus heutige Erhöhungen) minus heute aktivierte minus heutige Rückfälle aus Fach 2–5.
 - Die Kanji-Kartei funktioniert genauso (eigenes Tageslimit, sperrt die Geschichten nicht).
