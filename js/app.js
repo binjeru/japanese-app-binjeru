@@ -200,14 +200,40 @@ RENDER.library = () => {
 
 // ---------- Merkliste ----------
 const selected = new Set();
+const SAVED_FILTERS = { all: "Alle", done: "Kanji gelernt", part: "teilweise" };
+const savedSort = () => (["story", "kanji"].includes(Store.db.prefs.savedSort) ? Store.db.prefs.savedSort : "rank");
+const savedFilter = () => (Store.db.prefs.savedFilter in SAVED_FILTERS ? Store.db.prefs.savedFilter : "all");
+const kanjiOf = vid => Heisig.wordState(Content.display(vid));
+const matchesFilter = (it, f) => f === "all" || kanjiOf(it.vocabId).state === (f === "done" ? "all" : "some");
+// Merkliste gefiltert und geordnet: häufigste zuerst; bei „Kanji“ die schon lesbaren, dann nach dem Rahmen,
+// ab dem alle Kanji gelernt sind, dann Wörter mit Zeichen außerhalb des Bands und zuletzt Wörter ohne Kanji
+function savedList() {
+  const f = savedFilter();
+  const list = Store.db.saved.filter(it => matchesFilter(it, f))
+    .sort((a, b) => Content.byRank(a.vocabId, b.vocabId) || b.savedAt - a.savedAt);
+  if (savedSort() !== "kanji") return list;
+  const key = new Map(list.map(it => {
+    const k = kanjiOf(it.vocabId);
+    return [it, k.state === "all" ? 0 : k.until || (k.state === "none" ? 1e6 : 1e5)];
+  }));
+  return list.sort((a, b) => key.get(a) - key.get(b));
+}
+function kanjiBadge(vid) {
+  const k = kanjiOf(vid);
+  if (k.state === "none") return "";
+  if (k.state === "all") return ` <span class="rank top" title="Alle Kanji dieses Worts sind in deiner Kanji-Kartei">✓ Kanji gelernt</span>`;
+  return ` <span class="rank" title="${k.got} von ${k.total} Kanji in deiner Kartei">${k.got ? `${k.got}/${k.total} · ` : ""}${k.until ? `Kanji ab Rahmen ${k.until}` : "Kanji nicht im Heisig-Band"}</span>`;
+}
 RENDER.saved = () => {
   const gate = Store.gateOpen();
   const allowance = gate ? Store.newAllowance() : 0;
   const lapses = Store.lapsesToday();
   for (const vid of [...selected]) if (!Store.savedOf(vid)) selected.delete(vid);
-  const sort = Store.db.prefs.savedSort === "story" ? "story" : "rank";
-  // Häufigste Wörter des Japanischen zuerst
-  const list = [...Store.db.saved].sort((a, b) => Content.byRank(a.vocabId, b.vocabId) || b.savedAt - a.savedAt);
+  const sort = savedSort(), filter = savedFilter();
+  const list = savedList();
+  // Nur sichtbare Wörter bleiben ausgewählt
+  const visible = new Set(list.map(it => it.vocabId));
+  for (const vid of [...selected]) if (!visible.has(vid)) selected.delete(vid);
   const limit = Store.dayLimit();
   let limitText = `Heute kannst du noch <b>${allowance}</b> ${allowance === 1 ? "neue Karte" : "neue Karten"} aktivieren.`;
   if (lapses) limitText += ` ${lapses} ${lapses === 1 ? "Platz ist" : "Plätze sind"} schon durch Karten belegt, die heute zurück in Fach 1 gefallen sind.`;
@@ -226,7 +252,7 @@ RENDER.saved = () => {
         <li class="saved-item ${selected.has(vid) ? "selected" : ""}">
           <label class="saved-check"><input type="checkbox" data-vid="${escapeHtml(vid)}" ${selected.has(vid) ? "checked" : ""}></label>
           <div class="saved-body">
-            <div><span class="saved-word jp">${wordHtml(vid)}</span> <span class="saved-de">${escapeHtml(DICT[vid].de)}</span>${rankBadge(vid)}</div>
+            <div><span class="saved-word jp">${wordHtml(vid)}</span> <span class="saved-de">${escapeHtml(DICT[vid].de)}</span>${rankBadge(vid)}${kanjiBadge(vid)}</div>
             ${s ? `<div class="saved-ex jp">${Content.sentenceHtml(s, { highlight: vid })}</div><div class="saved-ex-de">${escapeHtml(s.de)}</div>` : ""}
             <div class="meta">${s ? `<a href="#" data-open-story="${s.storyId}" data-pos="${s.flatIndex}">${storyTitle(s.storyId)} · Szene ${s.sceneIndex + 1}</a> · ` : ""}${it.source === "check" ? "Wortschatz-Check" : "markiert"}</div>
           </div>
@@ -250,24 +276,31 @@ RENDER.saved = () => {
       </div>`).join("");
   } else body = `<ul class="saved-list">${list.map(item).join("")}</ul>`;
 
-  $("#saved").innerHTML = list.length ? `
+  $("#saved").innerHTML = Store.db.saved.length ? `
     <div class="panel saved-head">
       <p>${limitText}</p>
       <div class="row">
-        <button class="secondary" data-act="suggest" ${allowance ? "" : "disabled"}>Vorschlag auswählen</button>
+        <button class="secondary" data-act="suggest" ${allowance && list.length ? "" : "disabled"}>Vorschlag auswählen</button>
         <button class="primary" data-act="activate" ${selected.size && allowance ? "" : "disabled"}>In die Lernkartei (${selected.size})</button>
       </div>
     </div>
     <div class="saved-sort"><span class="hint">Ordnen nach</span>
-      <div class="segmented small" id="saved-sort"><button data-v="rank">Häufigkeit</button><button data-v="story">Geschichte</button></div>
+      <div class="segmented small" id="saved-sort"><button data-v="rank">Häufigkeit</button><button data-v="story">Geschichte</button><button data-v="kanji">Kanji</button></div>
     </div>
-    ${body}` : `
+    <div class="saved-sort"><span class="hint">Zeigen</span>
+      <div class="segmented small" id="saved-filter">${Object.entries(SAVED_FILTERS).map(([k, t]) =>
+        `<button data-v="${k}">${t} (${Store.db.saved.filter(it => matchesFilter(it, k)).length})</button>`).join("")}</div>
+    </div>
+    ${list.length ? body : `<p class="hint on-page">Auf der Merkliste ist gerade kein solches Wort. Mit jedem neuen Kanji können welche dazukommen – die Ordnung „Kanji“ zeigt, welche als Nächstes drankommen.</p>`}` : `
     <div class="panel empty">
       <p>Deine Merkliste ist noch leer.</p>
       <p class="hint">Tippe beim Hören oder Lesen auf ein Wort und wähle „Zur Merkliste“ – oder mache nach einer Geschichte den Wortschatz-Check.</p>
       <button class="primary" data-goto="library">Zu den Geschichten</button>
     </div>`;
-  if (list.length) segmented($("#saved-sort"), sort, v => { Store.db.prefs.savedSort = v; Store.persist(); RENDER.saved(); });
+  if (Store.db.saved.length) {
+    segmented($("#saved-sort"), sort, v => { Store.db.prefs.savedSort = v; Store.persist(); RENDER.saved(); });
+    segmented($("#saved-filter"), filter, v => { Store.db.prefs.savedFilter = v; Store.persist(); RENDER.saved(); });
+  }
   // Für die Gruppierung müssen alle Geschichten geladen sein
   if (sort === "story" && Content.stories.length < Content.catalog.length) Content.loadAll().then(() => currentView === "saved" && RENDER.saved());
 };
@@ -308,14 +341,13 @@ $("#saved").addEventListener("click", e => {
   const act = e.target.closest("[data-act]");
   if (!act) return;
   if (act.dataset.act === "suggest") {
-    // Die im Japanischen häufigsten Wörter zuerst
+    // Die ersten der angezeigten Liste (häufigste bzw. nach Kanji)
     selected.clear();
-    Store.db.saved.map(s => s.vocabId).sort(Content.byRank).slice(0, Store.newAllowance()).forEach(v => selected.add(v));
+    savedList().slice(0, Store.newAllowance()).forEach(it => selected.add(it.vocabId));
     RENDER.saved();
   } else if (act.dataset.act === "suggest-story") {
     // Häufigste Wörter einer Geschichte, bis das Tageslimit erreicht ist
-    const list = [...Store.db.saved].sort((a, b) => Content.byRank(a.vocabId, b.vocabId) || b.savedAt - a.savedAt);
-    const g = savedByStory(list).find(x => x.id === act.dataset.story);
+    const g = savedByStory(savedList()).find(x => x.id === act.dataset.story);
     selected.clear();
     if (g) g.items.slice(0, Store.newAllowance()).forEach(it => selected.add(it.vocabId));
     RENDER.saved();

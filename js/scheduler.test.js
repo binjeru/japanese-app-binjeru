@@ -221,6 +221,17 @@ test("Heisig: Rahmen nur in Reihenfolge, Tageslimit, Fach 1 erst morgen abgefrag
   eq(Heisig.promptText(2), `(engl.) ${Heisig.frame(2).en.split(", ")[0]}`, "Ersatz ohne Schlüsselwort");
 });
 
+test("Heisig: Kanji eines Worts (gelernt, teilweise, ab welchem Rahmen)", () => {
+  const k = n => Heisig.frame(n).kanji;   // Rahmen 1–10 sind hier gelernt
+  const st = w => { const s = Heisig.wordState(w); return `${s.state} ${s.got}/${s.total} ${s.until}`; };
+  eq(st("ひらがな"), "none 0/0 null");
+  eq(st(`${k(1)}${k(2)}つ`), "all 2/2 null");
+  eq(st(`${k(1)}${k(50)}${k(30)}`), "some 1/3 50");
+  eq(st(k(40)), "no 0/1 40");
+  eq(st(`${k(1)}${k(1)}々`), "all 1/1 null", "doppelte und 々");
+  eq(Heisig.byKanji("狐"), null); eq(st(`${k(1)}狐`), "some 1/2 null", "nicht im Band");
+});
+
 test("Heisig: „bis Rahmen X gelernt“ legt Karten in Fach 3, verteilt über zwei Wochen", () => {
   const T = at(17, 10);
   const added = Heisig.markLearnedUntil(40, T);

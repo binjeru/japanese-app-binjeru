@@ -27,6 +27,17 @@ const Heisig = (() => {
     return `box${Scheduler.boxOf(c)}`;
   }
 
+  // Wie weit sind die Kanji eines Worts? state: "none" (ohne Kanji) · "all" (alle mind. in Fach 1) · "some" · "no"
+  // until: Rahmen, ab dem alle gelernt sind (nur bei some/no; null, wenn ein Zeichen nicht im Band steht)
+  function wordState(text) {
+    const chars = [...new Set([...text].filter(c => isKanji(c) && c !== "々"))];
+    if (!chars.length) return { state: "none", got: 0, total: 0, until: null };
+    const missing = chars.filter(c => !byKanji[c] || !cardOf(byKanji[c].n));
+    const got = chars.length - missing.length;
+    const until = missing.length && missing.every(c => byKanji[c]) ? Math.max(...missing.map(c => byKanji[c].n)) : null;
+    return { state: !missing.length ? "all" : got ? "some" : "no", got, total: chars.length, until };
+  }
+
   // Gleiche Lernkartei-Regeln wie bei den Wörtern: erst die fälligen Kanji, Rückfälle belegen Plätze
   const deck = () => ({ cards: h().cards, reviews: h().reviews, activations: h().activations });
   const activatedToday = (now = Date.now()) => Scheduler.activatedToday(deck(), now);
@@ -99,7 +110,7 @@ const Heisig = (() => {
   function setNewPerDay(n) { h().newPerDay = n; Store.persist(); }
 
   return {
-    KANJI, TOTAL, frame, byKanji: k => byKanji[k] || null, cardOf, entry, suggestion, keyword, storyOf, promptText, status,
+    KANJI, TOTAL, frame, byKanji: k => byKanji[k] || null, cardOf, entry, suggestion, keyword, storyOf, promptText, status, wordState,
     activatedToday, lapsesToday, dueQueue, dueTotal, forecast, gateOpen, practiceCards, newAllowance, nextFrame,
     learn, saveEntry, markLearnedUntil, review, practice, setNewPerDay,
     get unlocked() { return h().unlocked; }, get newPerDay() { return h().newPerDay; },
