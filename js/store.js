@@ -211,6 +211,26 @@ const Store = (() => {
     persist();
   }
 
+  // Einmaliger Import gewusster Wörter (z. B. Papierkarten): als gewusst markieren und von der Merkliste nehmen.
+  // Wörter mit Lernkarte bleiben in der Lernkartei. db.imports[tag] verhindert einen zweiten Lauf.
+  const imported = tag => !!(db.imports && db.imports[tag]);
+  function importKnown(vids, tag, now = Date.now()) {
+    if (imported(tag)) return null;
+    let marked = 0, kept = 0, fresh = 0;   // fresh: vorher noch nicht als gewusst markiert
+    for (const vid of new Set(vids)) {
+      if (cardOf(vid)) { kept++; continue; }
+      db.saved = db.saved.filter(x => x.vocabId !== vid);
+      const u = uv(vid);
+      if (!u.known) fresh++;
+      u.known = true;
+      u.checkedAt = now;   // gerade bestätigt → erst nach READ_INTERVAL in den Lesecheck
+      marked++;
+    }
+    db.imports = { ...(db.imports || {}), [tag]: now };
+    persist();
+    return { marked, kept, fresh };
+  }
+
   // ---------- Lieblingssätze (fürs Shadowing) ----------
   const isFav = sid => !!db.favorites[sid];
   function toggleFav(sid) {
@@ -291,7 +311,7 @@ const Store = (() => {
     get db() { return db; }, persist, onChange, touchDay,
     status, mastery, look, setKnown, encounter, saveWord, unsave, savedOf, cardOf,
     activatedToday, lapsesToday, dueQueue, dueTotal, forecast, gateOpen, practiceCards, newAllowance, dayLimit, raiseLimit, activate, review, practice,
-    doneCount, READ_INTERVAL, readCheckable, readDueAt, readResult,
+    doneCount, READ_INTERVAL, readCheckable, readDueAt, readResult, imported, importKnown,
     isFav, toggleFav,
     progress, needsSceneCheck, markSceneChecked, setPosition, startedListening, completed, streak,
     exportJson, importJson, reset,

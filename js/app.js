@@ -925,8 +925,20 @@ async function deleteOwnStory(id) {
 // Kanji-Vorschläge (privates Daten-Repo): nach dem Laden die Kanji-Ansicht auffrischen
 KanjiSuggest.onChange(() => { if (currentView === "kanji") RENDER.kanji(); });
 
+// Papierkarten (data/papierkarten.js) einmalig als gewusst markieren – erst auf dem abgeglichenen Stand,
+// damit nichts auf einem veralteten lokalen Stand landet; ohne Abgleich, sobald hier schon gelernt wurde
+function importPaper() {
+  if (typeof PAPER_CARDS === "undefined" || Store.imported("papier")) return;
+  const res = Store.importKnown(PAPER_CARDS, "papier");
+  if (!res) return;
+  toast(`Papierkarten: ${res.fresh} Wörter neu als gewusst markiert${res.marked > res.fresh ? `, ${res.marked - res.fresh} bestätigt` : ""}`);
+  if (["today", "deck", "profile"].includes(currentView)) showView(currentView);
+}
+Sync.ready.then(() => { if (Sync.state.status === "off" && Store.db.reviews.length) importPaper(); });
+
 Sync.onUpdate((st, what) => {
   if (st.status === "ok") {
+    importPaper();
     OwnStories.refresh().catch(err => console.warn(err));
     KanjiSuggest.refresh().catch(err => console.warn(err));
   }
