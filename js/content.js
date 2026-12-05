@@ -54,6 +54,7 @@ const Content = (() => {
         const s = {
           id: `${story.id}/${si + 1}/${k + 1}`, storyId: story.id, sceneIndex: si, indexInScene: k,
           flatIndex: story.flat.length, tokens, offsets, vocabIds, text: tokens.join(""), de: r.de,
+          shadow: !!r.shadow,   // von der Geschichte als Shadowing-Satz vorgeschlagen (siehe Store.importFavs)
         };
         for (const [ti, t] of tokens.entries()) {
           if (!DICT[t]) { if (!PUNCT.test(t)) console.warn(`Wort fehlt im DICT: „${t}“ (${s.id})`); continue; }

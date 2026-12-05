@@ -293,7 +293,7 @@ const DICT = {
   "アパート": { de: "Wohnung", pos: "Nomen" },
   "エレベーター": { de: "Aufzug, Lift", pos: "Nomen" },
   "出口": { r: "でぐち", de: "Ausgang", pos: "Nomen" },
-  "角": { r: "かど", de: "Ecke", pos: "Nomen" },
+  "角": { r: "かど", de: "Ecke", pos: "Nomen", tts: "かど" },
   "辺": { r: "へん", de: "Gegend", pos: "Nomen" },
   "内": { r: "うち", de: "Inneres", pos: "Nomen" },
   "北": { r: "きた", de: "Norden", pos: "Nomen" },

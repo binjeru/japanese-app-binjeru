@@ -233,6 +233,17 @@ const Store = (() => {
 
   // ---------- Lieblingssätze (fürs Shadowing) ----------
   const isFav = sid => !!db.favorites[sid];
+  // Einmalig vorgeschlagene Shadowing-Sätze einer Geschichte als Favoriten übernehmen; db.imports[tag] verhindert
+  // einen zweiten Lauf (später abgewählte Sätze kommen also nicht zurück)
+  function importFavs(sids, tag, now = Date.now()) {
+    if (imported(tag)) return null;
+    let added = 0;
+    for (const sid of sids) if (!db.favorites[sid]) { db.favorites[sid] = now; added++; }
+    db.imports = { ...(db.imports || {}), [tag]: now };
+    persist();
+    document.dispatchEvent(new CustomEvent("favorites"));
+    return added;
+  }
   function toggleFav(sid) {
     if (db.favorites[sid]) delete db.favorites[sid];
     else db.favorites[sid] = Date.now();
@@ -312,7 +323,7 @@ const Store = (() => {
     status, mastery, look, setKnown, encounter, saveWord, unsave, savedOf, cardOf,
     activatedToday, lapsesToday, dueQueue, dueTotal, forecast, gateOpen, practiceCards, newAllowance, dayLimit, raiseLimit, activate, review, practice,
     doneCount, READ_INTERVAL, readCheckable, readDueAt, readResult, imported, importKnown,
-    isFav, toggleFav,
+    isFav, toggleFav, importFavs,
     progress, needsSceneCheck, markSceneChecked, setPosition, startedListening, completed, streak,
     exportJson, importJson, reset,
   };

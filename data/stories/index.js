@@ -4,6 +4,7 @@
 //   sourceType: "curated" (selbst geschrieben/bearbeitet) · source: Herkunft bzw. Vorlage
 //   audio: Sprachaufnahmen (eine MP3 je Satz, <szene>-<satz>.mp3, erzeugt mit tools/build-audio.ps1)
 //          und die vorgeschriebene Nennung der Stimme
+//   shadow: Geschichte schlägt Sätze fürs Shadowing vor (shadow: true am Satz); die App markiert sie einmalig als Favoriten
 //   art: Bild der Geschichte (gemeinfreier Holzschnitt, data/art/), Bildausschnitt für die Kachel und Bildnachweis
 const STORY_CATALOG = [
   {
@@ -19,6 +20,13 @@ const STORY_CATALOG = [
     level: "N5", genre: "Alltag · Restaurant", icon: "食", sourceType: "curated", source: "Eigene Geschichte",
     audio: { path: "data/audio/izakaya/", credit: "VOICEVOX:夜語トバリ" },
     art: { src: "data/art/izakaya.jpg", pos: "22% 70%", credit: "Utagawa Hiroshige, „Restaurant Kawachiya in Yanagibashi, Ryōgoku“ aus „Berühmte Restaurants von Edo“, um 1835/40 (Rijksmuseum, CC0)" },
+  },
+  {
+    id: "michi", titleJp: "駅はどこですか", titleDe: "Wo ist der Bahnhof?",
+    description: "Luca will Ken am Bahnhof treffen und verläuft sich. Eine ältere Frau hilft – zum Glück, wenn man „Bitte langsam!“ sagen kann. Viele Sätze für den Alltag.",
+    level: "N5", genre: "Alltag · Unterwegs", icon: "道", sourceType: "curated", source: "Eigene Geschichte", shadow: true,
+    audio: { path: "data/audio/michi/", credit: "VOICEVOX:夜語トバリ" },
+    art: { src: "data/art/michi.jpg", pos: "50% 72%", credit: "Utagawa Hiroshige, „Suruga-chō“ aus „Hundert berühmte Ansichten von Edo“, 1856 (Brooklyn Museum, gemeinfrei)" },
   },
   {
     id: "momotaro", titleJp: "ももたろう", titleDe: "Momotarō, der Pfirsichjunge",

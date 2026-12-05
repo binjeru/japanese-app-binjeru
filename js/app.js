@@ -118,7 +118,9 @@ RENDER.today = () => {
   const recent = [
     ...Store.db.saved.map(s => ({ vid: s.vocabId, t: s.savedAt, label: "Merkliste" })),
     ...Store.db.cards.map(c => ({ vid: c.vocabId, t: c.lastReviewedAt || c.activatedAt, label: `Fach ${Scheduler.boxOf(c)}` })),
-  ].sort((a, b) => b.t - a.t).slice(0, 8);
+  ].sort((a, b) => b.t - a.t).slice(0, 8).filter(r => DICT[r.vid]);
+  // Wörter aus noch nicht geladenen Geschichten: Geschichten laden und neu zeichnen
+  if (recent.length < 8 && Content.stories.length < Content.catalog.length) Content.loadAll().then(() => currentView === "today" && RENDER.today());
 
   let next;
   if (!gate) next = `
@@ -953,20 +955,35 @@ async function deleteOwnStory(id) {
 // Kanji-Vorschläge (privates Daten-Repo): nach dem Laden die Kanji-Ansicht auffrischen
 KanjiSuggest.onChange(() => { if (currentView === "kanji") RENDER.kanji(); });
 
-// Papierkarten (data/papierkarten.js) einmalig als gewusst markieren – erst auf dem abgeglichenen Stand,
-// damit nichts auf einem veralteten lokalen Stand landet; ohne Abgleich, sobald hier schon gelernt wurde
-function importPaper() {
-  if (typeof PAPER_CARDS === "undefined" || Store.imported("papier")) return;
-  const res = Store.importKnown(PAPER_CARDS, "papier");
-  if (!res) return;
-  toast(`Papierkarten: ${res.fresh} Wörter neu als gewusst markiert${res.marked > res.fresh ? `, ${res.marked - res.fresh} bestätigt` : ""}`);
-  if (["today", "deck", "profile"].includes(currentView)) showView(currentView);
+// Einmalige Übernahmen – erst auf dem abgeglichenen Stand, damit nichts auf einem veralteten lokalen Stand
+// landet; ohne Abgleich, sobald hier schon gelernt wurde:
+//   • Papierkarten (data/papierkarten.js) als gewusst markieren
+//   • Shadowing-Sätze, die eine Geschichte vorschlägt (shadow: true), als Favoriten markieren
+function runImports() {
+  if (typeof PAPER_CARDS !== "undefined" && !Store.imported("papier")) {
+    const res = Store.importKnown(PAPER_CARDS, "papier");
+    if (res) {
+      toast(`Papierkarten: ${res.fresh} Wörter neu als gewusst markiert${res.marked > res.fresh ? `, ${res.marked - res.fresh} bestätigt` : ""}`);
+      if (["today", "deck", "profile"].includes(currentView)) showView(currentView);
+    }
+  }
+  const todo = Content.catalog.filter(m => m.shadow && !Store.imported(`fav:${m.id}`));
+  if (!todo.length) return;
+  Content.ensure(todo.map(m => m.id)).then(() => {
+    for (const m of todo) {
+      const st = Content.story(m.id);
+      const sids = st ? st.flat.filter(s => s.shadow).map(s => s.id) : [];
+      if (!sids.length || Store.imported(`fav:${m.id}`)) continue;
+      const n = Store.importFavs(sids, `fav:${m.id}`);
+      if (n) toast(`${n} Sätze aus „${m.titleJp}“ als Shadowing-Favoriten markiert`);
+    }
+  }).catch(err => console.warn(err));
 }
-Sync.ready.then(() => { if (Sync.state.status === "off" && Store.db.reviews.length) importPaper(); });
+Sync.ready.then(() => { if (Sync.state.status === "off" && Store.db.reviews.length) runImports(); });
 
 Sync.onUpdate((st, what) => {
   if (st.status === "ok") {
-    importPaper();
+    runImports();
     OwnStories.refresh().catch(err => console.warn(err));
     KanjiSuggest.refresh().catch(err => console.warn(err));
   }
