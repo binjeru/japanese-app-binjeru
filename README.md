@@ -94,7 +94,7 @@ js/app.js        Navigation und übrige Ansichten
 
 ## Quellen und Lizenzen
 
-- **Häufigkeitsplätze** (`data/frequency.js`) und **Top 2000** (`data/top2000.js`): eine durchgehende Rangliste der lernbaren Wörter aus dem Leeds Internet Corpus (Serge Sharoff, University of Leeds), Liste von [hingston/japanese](https://github.com/hingston/japanese), CC BY 2.5 – Partikel, Hilfsverben und Wortbruchstücke mithilfe von JMdict herausgerechnet, sodass Merkliste, Wortdetails und Top 2000 dieselbe Nummer zeigen. Beide Dateien erzeugt `tools/build-top2000.ps1`.
+- **Häufigkeitsplätze** (`data/frequency.js`) und **Top 2000** (`data/top2000.js`): eine durchgehende Rangliste der lernbaren Wörter aus dem Leeds Internet Corpus (Serge Sharoff, University of Leeds), Liste von [hingston/japanese](https://github.com/hingston/japanese), CC BY 2.5 – Partikel, Hilfsverben und Wortbruchstücke mithilfe von JMdict herausgerechnet, sodass Merkliste, Wortdetails und Top 2000 dieselbe Nummer zeigen. `tools/build-top2000.ps1` erzeugt daraus (in einigen Minuten, mit Leeds-Liste und JMdict als Download) die Top 2000 und die ganze Rangliste `tools/rangliste.tsv` (CC BY-SA 4.0); `tools/build-frequency.ps1` schlägt darin in Sekunden die Wörter aus Wörterbuch und Geschichten nach und schreibt `data/frequency.js`.
 - **Top 2000** (`data/top2000.js`): Reihenfolge aus derselben Leeds-Liste (CC BY 2.5), Lesungen und Bedeutungen aus JMdict (CC BY-SA 4.0; die Datei steht deshalb unter CC BY-SA 4.0), erzeugt mit `tools/build-top2000.ps1`. Partikel, Hilfsverben und Wortbruchstücke sind herausgefiltert; bei sehr häufigen mehrdeutigen Wörtern ist die Bedeutung von Hand festgelegt.
 - **Kanji-Daten** (`data/kanji.js`): [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) der EDRDG, CC BY-SA 4.0 – Heisig-Nummern der 6. Auflage (2200 Zeichen, entspricht der deutschen Ausgabe bei Klostermann), Strichzahl, Lesungen.
 - **Strichfolgen** (`data/strokes/`): [KanjiVG](https://kanjivg.tagaini.net) von Ulrich Apel, CC BY-SA 3.0.
@@ -136,6 +136,6 @@ Jede Geschichte ist eine eigene Datei und wird erst geladen, wenn sie gebraucht 
 2. Den Text als `data/stories/<id>.js` anlegen: `Content.register({ id, scenes: [...], dict: {...} })`.
    Wörter im Satz werden mit `|` getrennt (vorbereitete Wortsegmente), z. B. `"手紙|に|は|「|秘密|の|約束|」|と|書いて|ありました|。"`.
 3. Jedes Wort braucht einen Wörterbucheintrag – entweder im gemeinsamen `data/dictionary.js` oder im `dict`-Abschnitt der Geschichte (siehe `momotaro.js`). Gebeugte Formen zeigen mit `base` auf ihre Grundform.
-4. Die Datei in `tests.html` einbinden; die Tests melden fehlende Einträge. Danach `tools/build-top2000.ps1` laufen lassen, damit neue Wörter einen Häufigkeitsplatz bekommen.
+4. Die Datei in `tests.html` einbinden; die Tests melden fehlende Einträge. Danach `powershell -ExecutionPolicy Bypass -File tools/build-frequency.ps1` laufen lassen (Sekunden), damit neue Wörter einen Häufigkeitsplatz bekommen. Den langen Lauf `tools/build-top2000.ps1` braucht es nur, wenn sich die Regeln der Rangliste oder die Quellen ändern.
 
 Die Bibliothek zeigt zu jeder Geschichte, welcher Anteil der Wörter schon bekannt ist oder in der Lernkartei liegt.

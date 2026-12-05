@@ -8,6 +8,9 @@
 #   Lesung, Bedeutung, Wortart: JMdict, © EDRDG, CC BY-SA 4.0 (Datei JMdict.gz, alle Sprachen)
 # Ausgelassen werden Partikel, Hilfsverben, Kopula, Vor-/Nachsilben, Zahlen und einzelne Kana
 # (in der Liste meist Wortbruchstücke). Ohne deutsche Glosse dient die englische (mit „(engl.)“).
+# Speichert ausserdem die ganze Rangliste in tools/rangliste.tsv. Nach neuen Wörtern oder Geschichten genügt?
+# danach der schnelle Lauf tools/build-frequency.ps1 (Sekunden, ohne Downloads); dieses Skript (Minuten) nur,
+# wenn sich Regeln oder Quellen ändern.
 # Aufruf: powershell -File tools/build-top2000.ps1 -List <Liste> -JMdict <JMdict.gz> [-Count 2000]
 param([Parameter(Mandatory)][string]$List, [Parameter(Mandatory)][string]$JMdict, [int]$Count = 2000)
 $root = Split-Path $PSScriptRoot -Parent
@@ -180,31 +183,19 @@ $header = @"
 [IO.File]::WriteAllText((Join-Path $root "data\top2000.js"), "$header`nconst TOP_WORDS = [`n$($out -join "`n")`n];`n", (New-Object Text.UTF8Encoding $false))
 "top2000.js: {0} Wörter; {1} ohne deutsche Bedeutung" -f $out.Count, (@($out | Where-Object { $_ -match '\(engl\.\)' }).Count)
 
-# ---------- frequency.js: Platz jedes Wörterbuch-Worts in derselben Rangliste ----------
-# Grundformen aus dem Wörterbuch und den dict-Abschnitten der Geschichten (Einträge ohne base:);
-# die Kanji-Schreibweise hat Vorrang (kurze Kana wie き sind in der Liste oft Bruchstücke)
-$files = @(Join-Path $root "data\dictionary.js") + @(Get-ChildItem (Join-Path $root "data\stories") -Filter *.js | ForEach-Object { $_.FullName })
-$freq = [ordered]@{}
-foreach ($line in ($files | ForEach-Object { [IO.File]::ReadAllLines($_, [Text.Encoding]::UTF8) })) {
-  if ($line -notmatch '^\s*"([^"]+)":\s*\{(.*)\},?\s*$') { continue }
-  $key = $Matches[1]; $body = $Matches[2]
-  if ($body -match 'base:' -or $freq.Contains($key)) { continue }
-  $p = $null; $form = $null
-  if ($body -match '\bk:\s*"([^"]+)"' -and $placeOf.ContainsKey($Matches[1])) { $form = $Matches[1] }
-  elseif ($placeOf.ContainsKey($key)) { $form = $key }
-  if ($form) { $p = $placeOf[$form] }
-  # Über eine Nebenschreibweise zugeordnet: nicht für Grammatikwörter (sonst bekäme die Partikel や den Platz
-  # eines gleich gelesenen Worts)
-  if ($form -and $viaAlt.ContainsKey($form) -and $body -match 'pos:\s*"(Partikel|Satzendpartikel|Kopula|Suffix|Hilfsverb)"') { $p = $null }
-  if ($null -ne $p) { $freq[$key] = $p }
-}
-$fbody = ($freq.GetEnumerator() | ForEach-Object { '  "{0}": {1},' -f $_.Key, $_.Value }) -join "`n"
-$fheader = @"
-// Platz der Grundformen in der Häufigkeitsrangliste der lernbaren Wörter des Japanischen (1 = häufigstes).
-// Dieselbe Rangliste wie data/top2000.js (Platz 1–$Count) – automatisch erzeugt mit tools/build-top2000.ps1,
-// nicht von Hand bearbeiten. Quelle: Leeds Internet Corpus (Serge Sharoff, University of Leeds), Liste von
-// https://github.com/hingston/japanese, CC BY 2.5; Partikel, Hilfsverben und Wortbruchstücke sind (mithilfe
-// von JMdict, EDRDG, CC BY-SA 4.0) herausgerechnet. Die Liste zählt Textbausteine – die Plätze sind eine Orientierung.
+# ---------- Rangliste speichern: Grundlage für den schnellen Lauf (tools/build-frequency.ps1) ----------
+# Schreibweise <Tab> Platz [<Tab> alt = nur über eine Nebenschreibweise zugeordnet]
+$tsvHeader = @"
+# Häufigkeitsrangliste der lernbaren Wörter des Japanischen – automatisch erzeugt mit tools/build-top2000.ps1,
+# nicht von Hand bearbeiten. Quelle: Leeds Internet Corpus (Serge Sharoff, University of Leeds), Liste von
+# https://github.com/hingston/japanese, CC BY 2.5; ausgefiltert und zugeordnet mit JMdict, © EDRDG, CC BY-SA 4.0
+# (https://www.edrdg.org/edrdg/licence.html) – diese Datei steht unter CC BY-SA 4.0.
+# count=$Count places=$place
 "@
-[IO.File]::WriteAllText((Join-Path $root "data\frequency.js"), "$fheader`nconst FREQ_RANK = {`n$fbody`n};`n", (New-Object Text.UTF8Encoding $false))
-"frequency.js: {0} Wörterbuch-Wörter mit Platz (Rangliste insgesamt {1} Plätze)" -f $freq.Count, $place
+$rows = $placeOf.GetEnumerator() | Sort-Object { $_.Value }, { $_.Key } | ForEach-Object {
+  if ($viaAlt.ContainsKey($_.Key)) { "{0}`t{1}`talt" -f $_.Key, $_.Value } else { "{0}`t{1}" -f $_.Key, $_.Value } }
+[IO.File]::WriteAllText((Join-Path $PSScriptRoot "rangliste.tsv"), "$tsvHeader`n$($rows -join "`n")`n", (New-Object Text.UTF8Encoding $false))
+"rangliste.tsv: {0} Schreibweisen" -f $placeOf.Count
+
+# ---------- frequency.js aus der gespeicherten Rangliste ----------
+& (Join-Path $PSScriptRoot "build-frequency.ps1")
