@@ -151,7 +151,7 @@ const Content = (() => {
     return { s: kanjiPart + t.slice(kanaPart.length), r: t };
   }
 
-  // Satz als HTML; Wörter antippbar. opts: { highlight: vocabId, furigana: bool, statusOf: fn }
+  // Satz als HTML; Wörter antippbar. opts: { highlight: vocabId, furigana: bool, statusOf: fn, classOf: fn(vid) }
   function sentenceHtml(s, opts = {}) {
     return s.tokens.map((t, ti) => {
       const w = DICT[t];
@@ -160,6 +160,7 @@ const Content = (() => {
       const cls = ["tok"];
       if (opts.highlight && vid === opts.highlight) cls.push("target");
       if (opts.statusOf && isLearnable(vid)) cls.push(`st-${opts.statusOf(vid)}`);
+      if (opts.classOf && opts.classOf(vid)) cls.push(opts.classOf(vid));
       const kj = kanjiSurface(t, s.storyId);
       const inner = kj ? (opts.furigana === false ? escapeHtml(kj.s) : furiganaHtml(kj.s, kj.r))
         : opts.furigana === false ? escapeHtml(t) : furiganaHtml(t, w.r);

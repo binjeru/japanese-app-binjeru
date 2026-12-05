@@ -7,7 +7,7 @@ const Store = (() => {
   const KEY = "monogatari-v1";
   const fresh = () => ({
     version: 1,
-    userVocab: {},     // vocabId → { known, firstSeenAt, lastSeenAt, encounterCount }
+    userVocab: {},     // vocabId → { known, firstSeenAt, lastSeenAt, encounterCount, checkedAt?, done? }
     saved: [],         // SavedWord: { id, vocabId, sentenceId, savedAt, source: "manual" | "check" }
     cards: [],         // Flashcard (siehe Scheduler.newCard)
     reviews: [],       // ReviewLog
@@ -84,11 +84,18 @@ const Store = (() => {
     if (db.userVocab[vid] && db.userVocab[vid].known) return "known";
     return "unknown";
   }
+  // Darstellung im Text: Merkliste grau, Fach 1–3 farbig unterstrichen, ab Fach 4 (und alles andere) normal
+  function look(vid) {
+    const c = cardOf(vid);
+    if (c) return c.box <= 3 ? `b${c.box}` : "plain";
+    return savedOf(vid) ? "saved" : "plain";
+  }
   function uv(vid) {
     return db.userVocab[vid] || (db.userVocab[vid] = { known: false, firstSeenAt: null, lastSeenAt: null, encounterCount: 0 });
   }
   function setKnown(vid, known) {
     uv(vid).known = known;
+    if (known) uv(vid).checkedAt = Date.now();   // gerade bestätigt → erst nach READ_INTERVAL in den Lesecheck
     persist();
   }
   function encounter(vids, now = Date.now()) {
@@ -149,9 +156,11 @@ const Store = (() => {
   // Abfrage einer fälligen Karte (verschiebt sie zwischen den Fächern)
   function review(cardId, rating, supportMode, now = Date.now()) {
     const i = db.cards.findIndex(c => c.id === cardId);
-    const { card, log } = Scheduler.review(db.cards[i], rating, now, Scheduler.WORD_INTERVALS);
-    db.cards[i] = card;
-    db.reviews.push({ id: `r-${db.reviews.length + 1}`, ...log, supportMode });
+    const before = db.cards[i];
+    const { card, log } = Scheduler.review(before, rating, now, Scheduler.WORD_INTERVALS);
+    const done = Scheduler.isRetiring(before, rating);
+    db.reviews.push({ id: `r-${db.reviews.length + 1}`, ...log, supportMode, ...(done ? { done: true } : {}) });
+    if (done) retire(i, now); else db.cards[i] = card;
     touchDay(now);
     persist();
     return card;
@@ -160,6 +169,44 @@ const Store = (() => {
   function practice(cardId, rating, now = Date.now()) {
     const c = db.cards.find(x => x.id === cardId);
     db.reviews.push({ id: `r-${db.reviews.length + 1}`, cardId, reviewedAt: now, rating, boxBefore: c.box, boxAfter: c.box, nextDueAt: c.dueAt, practice: true });
+    touchDay(now);
+    persist();
+  }
+
+  // ---------- Abgeschlossen & Lesecheck ----------
+  // Fach 5 gewusst → abgeschlossen: die Karte fällt weg, das Wort gilt als gewusst. Kennzahlen der Karte
+  // bleiben in userVocab[vid].done; ab dann prüft es nur noch der Lesecheck.
+  function retire(i, now) {
+    const c = db.cards[i];
+    const u = uv(c.vocabId);
+    u.known = true;
+    u.done = { at: now, activatedAt: c.activatedAt, reviewCount: c.reviewCount + 1, lapseCount: c.lapseCount, sentenceId: c.sentenceId };
+    u.checkedAt = now;
+    db.cards.splice(i, 1);
+  }
+  const doneCount = () => Object.values(db.userVocab).filter(u => u.known && u.done).length;
+  // Gewusste Wörter (selbst markiert oder abgeschlossen) kommen nach READ_INTERVAL Tagen wieder in den Lesecheck
+  const READ_INTERVAL = 60;
+  const readCheckable = vid => status(vid) === "known";
+  function readDueAt(vid) {
+    const u = db.userVocab[vid];
+    const last = Math.max(u.checkedAt || 0, (u.done && u.done.at) || 0);
+    return last ? Scheduler.inDays(last, READ_INTERVAL) : 0;
+  }
+  // Ergebnis eines Satzes im Lesecheck: confirmed → bestätigt; relapsed → zurück in Fach 1 (zählt als Rückfall);
+  // toSave → neue Wörter auf die Merkliste
+  function readResult({ confirmed = [], relapsed = [], toSave = [] }, sentenceId, now = Date.now()) {
+    for (const vid of confirmed) uv(vid).checkedAt = now;
+    for (const vid of relapsed) {
+      if (cardOf(vid)) continue;
+      uv(vid).known = false;
+      db.saved = db.saved.filter(x => x.vocabId !== vid);
+      const card = { ...Scheduler.newCard(vid, sentenceId, now), lapseCount: 1 };
+      db.cards.push(card);
+      db.reviews.push({ id: `r-${db.reviews.length + 1}`, cardId: card.id, reviewedAt: now, rating: "again",
+        boxBefore: Scheduler.BOXES, boxAfter: 1, nextDueAt: card.dueAt, source: "lesecheck" });
+    }
+    for (const vid of toSave) saveWord(vid, sentenceId, "lesecheck", false);
     touchDay(now);
     persist();
   }
@@ -242,8 +289,9 @@ const Store = (() => {
 
   return {
     get db() { return db; }, persist, onChange, touchDay,
-    status, mastery, setKnown, encounter, saveWord, unsave, savedOf, cardOf,
+    status, mastery, look, setKnown, encounter, saveWord, unsave, savedOf, cardOf,
     activatedToday, lapsesToday, dueQueue, dueTotal, forecast, gateOpen, practiceCards, newAllowance, dayLimit, raiseLimit, activate, review, practice,
+    doneCount, READ_INTERVAL, readCheckable, readDueAt, readResult,
     isFav, toggleFav,
     progress, needsSceneCheck, markSceneChecked, setPosition, startedListening, completed, streak,
     exportJson, importJson, reset,

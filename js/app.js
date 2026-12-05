@@ -2,7 +2,7 @@
 // Oberfläche: Navigation und Ansichten (Heute, Bibliothek, Merkliste, Wortschatz-Check, Lernkartei, Profil)
 
 // ---------- Navigation ----------
-const TAB_OF = { player: "library", check: "library", kana: "profile", top: "profile", puzzle: "games" };
+const TAB_OF = { player: "library", check: "library", kana: "profile", top: "profile", puzzle: "games", reading: "deck" };
 const RENDER = {};
 let currentView = "today";
 
@@ -494,7 +494,7 @@ const Check = (() => {
 const Deck = (() => {
   let S = null; // { mode: "due" | "practice", queue, revealed, done, good, again }
   let openBox = 0; // Fach, dessen Wortliste in der Übersicht aufgeklappt ist
-  const BOX_HELP = ["", "täglich", "nach 2 Tagen", "nach 5 Tagen", "nach 10 Tagen", "nach 25 Tagen, dann alle 90 Tage"];
+  const BOX_HELP = ["", "täglich", "nach 2 Tagen", "nach 5 Tagen", "nach 10 Tagen", "nach 25 Tagen; gewusst → abgeschlossen"];
 
   function renderOverview() {
     const now = Date.now();
@@ -534,7 +534,24 @@ const Deck = (() => {
           </button>`;
       }).join("")}</div>
       ${openBox ? boxList(openBox, boxes[openBox - 1], now) : ""}
+      ${readPanel(now)}
       ${Store.db.cards.length ? "" : `<p class="hint on-page">Noch keine Karten. Sammle Wörter in den Geschichten und aktiviere bis zu ${Scheduler.MAX_NEW_PER_DAY} pro Tag aus der Merkliste.</p>`}`;
+  }
+
+  // Abgeschlossene und gewusste Wörter: Lesecheck (js/reading.js)
+  function readPanel(now) {
+    const done = Store.doneCount();
+    const known = Object.keys(Store.db.userVocab).filter(Store.readCheckable).length;
+    if (!known) return "";
+    const loaded = Content.stories.length >= Content.catalog.length;
+    if (!loaded) Content.loadAll().then(() => { if (currentView === "deck" && !S) renderOverview(); });
+    const due = loaded ? ReadCheck.dueWords(now).length : null;
+    return `
+      <div class="panel read-panel">
+        <div><b>✓ Gewusst: ${known} Wörter</b>${done ? ` <span class="hint">· davon ${done} in Fach 5 abgeschlossen</span>` : ""}
+          <p class="hint">Keine Kartenabfrage mehr – der Lesecheck bestätigt sie alle ${Store.READ_INTERVAL} Tage in Sätzen aus deinen Geschichten.</p></div>
+        <button class="secondary" data-goto="reading">読 Lesecheck${due ? ` · ${due} fällig` : ""}</button>
+      </div>`;
   }
 
   // Wortliste eines Fachs: als Nächstes fällige zuerst
@@ -607,7 +624,7 @@ const Deck = (() => {
           <div class="flash-reading"><span class="jp">${v.r}</span> · ${escapeHtml(v.ro || kanaToRomaji(v.r))}</div>
           <div class="flash-meaning">${escapeHtml(v.de)}</div>` : ""}
         ${S.revealed && s ? `<div class="flash-ex">
-          <p class="jp">${Content.sentenceHtml(s, { highlight: vid, furigana: true, statusOf: Store.status, tabbable: true })}</p>
+          <p class="jp">${Content.sentenceHtml(s, { highlight: vid, furigana: true, statusOf: Store.look, tabbable: true })}</p>
           <details class="fold"><summary>Übersetzung</summary><p class="de">${escapeHtml(s.de)}</p></details>
         </div>` : ""}
         <div class="row center">
@@ -1050,6 +1067,7 @@ RENDER.kanji = () => KanjiView.render();
 RENDER.shadow = () => Shadow.render();
 RENDER.top = () => TopWords.render();
 RENDER.puzzle = () => Puzzle.render();
+RENDER.reading = () => ReadCheck.render();
 RENDER.games = () => Games.render();
 
 // ---------- Tastatur ----------
@@ -1063,6 +1081,7 @@ document.addEventListener("keydown", e => {
   else if (currentView === "kanji") KanjiView.onKey(e);
   else if (currentView === "shadow") Shadow.onKey(e);
   else if (currentView === "puzzle") Puzzle.onKey(e);
+  else if (currentView === "reading") ReadCheck.onKey(e);
   else if (currentView === "games") Games.onKey(e);
 });
 

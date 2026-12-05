@@ -189,7 +189,7 @@ const Puzzle = (() => {
           : `<span class="hint">Tippe die Bausteine in der richtigen Reihenfolge an.</span>`}</div>`}
         ${verdict}
         ${solved ? `
-          <p class="jp pz-sentence">${Content.sentenceHtml(cur.s, { furigana: true, statusOf: Store.status, tabbable: true })}</p>
+          <p class="jp pz-sentence">${Content.sentenceHtml(cur.s, { furigana: true, statusOf: Store.look, tabbable: true })}</p>
           <details class="fold"><summary>Übersetzung</summary><p class="de">${escapeHtml(cur.s.de)}</p></details>
           <div class="row center">
             <button class="secondary" data-pz="listen">▶ Satz</button>

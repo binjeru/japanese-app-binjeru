@@ -256,6 +256,35 @@ test("Strichfolgen-Datei pro 200 Rahmen", () => {
   eq(KanjiStrokes.fileFor(2200), "data/strokes/2001-2200.js");
 });
 
+test("Abgeschlossen: nur eine in Fach 5 gewusste Karte, nicht gewusst oder tiefere Fächer nie", () => {
+  eq(S.isRetiring(card(5), "good"), true);
+  eq(S.isRetiring(card(5), "again"), false);
+  for (const box of [1, 2, 3, 4]) eq(S.isRetiring(card(box), "good"), false, `Fach ${box}`);
+});
+
+test("Lesecheck: Sätze mit fälligen gewussten Wörtern, höchstens 2 neue, jedes Wort nur einmal", () => {
+  const all = Content.stories.flatMap(st => st.flat);
+  // Testrollen: jedes dritte lernbare Wort gewusst (jedes zweite davon fällig), jedes fünfte neu, Rest in Lernkartei
+  const vids = [...new Set(all.flatMap(s => s.vocabIds))].filter(v => DICT[v] && Content.isLearnable(v)).sort();
+  const role = {};
+  vids.forEach((v, i) => { role[v] = i % 3 === 0 ? "known" : i % 5 === 0 ? "new" : "learn"; });
+  const due = v => vids.indexOf(v) % 6 === 0;
+  const { sentences, words } = ReadCheck.pick(all, v => role[v], due, 10, () => 0.5);
+  eq(sentences.length, 10, "Sätze");
+  const seen = new Set();
+  let total = 0;
+  for (const s of sentences) {
+    const ws = [...new Set(s.vocabIds)].filter(v => DICT[v] && Content.isLearnable(v));
+    const targets = ws.filter(v => role[v] === "known" && due(v));
+    eq(targets.some(v => !seen.has(v)), true, `${s.id} bringt ein neues fälliges Wort`);
+    eq(ws.filter(v => role[v] === "new").length <= 2, true, `${s.id} höchstens 2 neue Wörter`);
+    targets.forEach(v => seen.add(v));
+    total = seen.size;
+  }
+  eq(words, total, "abgedeckte Wörter");
+  eq(ReadCheck.pick(all, v => role[v], () => false).sentences.length, 0, "nichts fällig → keine Sätze");
+});
+
 const failed = results.filter(r => !r.ok).length;
 document.getElementById("summary").innerHTML = failed
   ? `<span class="fail">${failed} von ${results.length} Tests fehlgeschlagen</span>`

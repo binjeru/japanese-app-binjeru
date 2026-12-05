@@ -5,7 +5,8 @@
 // Ablauf:
 //   • Neue Karten kommen in Fach 1. Am selben Tag dürfen sie beliebig oft geübt werden – das zählt nicht.
 //   • Ab dem nächsten Tag wird jede Karte bei Fälligkeit abgefragt („do or die“):
-//       gewusst     → ein Fach weiter (Fach 5 bleibt Fach 5, dann alle 90 Tage)
+//       gewusst     → ein Fach weiter (Kanji: Fach 5 bleibt Fach 5, dann alle 90 Tage;
+//                     Wörter: in Fach 5 gewusst → abgeschlossen, danach nur noch im Lesecheck)
 //       nicht gewusst → zurück in Fach 1, am nächsten Tag wieder fällig
 //   • Abstände nach dem Eintritt ins Fach: Fach 1 täglich, 2 → 2 Tage, 3 → 5, dann für Kanji 4 → 14, 5 → 35 Tage,
 //     für Wörter kürzer (4 → 10, 5 → 25): nach 14 Tagen war dort nur noch gut zwei Drittel gewusst (Dezember 2026).
@@ -63,6 +64,9 @@ const Scheduler = (() => {
     const log = { cardId: card.id, reviewedAt: now, rating, boxBefore: card.box, boxAfter: c.box, nextDueAt: c.dueAt };
     return { card: c, log };
   }
+
+  // Wortkarte in Fach 5 gewusst: Ziel erreicht, die Karte wird abgeschlossen (Store.review)
+  const isRetiring = (card, rating) => rating === "good" && card.box === BOXES;
 
   const isDue = (card, now) => card.dueAt <= now;
   // Fach-1-Karten, die heute noch frei geübt werden können (Abfrage erst morgen)
@@ -124,7 +128,7 @@ const Scheduler = (() => {
 
   return {
     MIN, DAY, BOXES, INTERVALS, WORD_INTERVALS, LONG_TERM_INTERVAL, MAX_NEW_PER_DAY, MAX_REVIEWS_PER_DAY, BOX_NAMES,
-    dayStart, inDays, sameDay, newCard, boxOf, review, isDue, isPracticable, isLapse, queueOrder, newAllowance, migrate, shortenLongTerm,
+    dayStart, inDays, sameDay, newCard, boxOf, review, isRetiring, isDue, isPracticable, isLapse, queueOrder, newAllowance, migrate, shortenLongTerm,
     dayKey, reviewsToday, lapsesToday, activatedToday, dueTotal, dueQueue, forecast, gateOpen, practiceCards, allowance,
   };
 })();

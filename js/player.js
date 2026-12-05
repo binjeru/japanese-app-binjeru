@@ -125,7 +125,7 @@ const Player = (() => {
             ${favBtn(s.id)}
           </div>
           <div class="sent-body">
-            <p class="jp">${Content.sentenceHtml(s, { statusOf: Store.status, tabbable: true })}</p>
+            <p class="jp">${Content.sentenceHtml(s, { statusOf: Store.look, tabbable: true })}</p>
             <p class="ro">${escapeHtml(Content.romajiLine(s.tokens))}</p>
             <p class="de">${escapeHtml(s.de)}</p>
           </div>
@@ -141,7 +141,7 @@ const Player = (() => {
         <span>Du kannst sie jederzeit wieder hören. Willst du prüfen, welche Wörter du schon kennst?</span>
         <div><button class="primary" data-act="check">Wortschatz-Check starten</button> <button class="secondary" data-act="restart">Von vorn</button></div>
       </div>
-      <p class="hint legend">Wort antippen = Details · <span class="tok st-saved">Merkliste</span> · <span class="tok st-active">Lernkartei</span></p>`;
+      <p class="hint legend">Wort antippen = Details · <span class="tok st-saved">Merkliste</span> · <span class="tok st-b1">Fach 1</span> <span class="tok st-b2">Fach 2</span> <span class="tok st-b3">Fach 3</span> · ab Fach 4 ohne Strich</p>`;
     $$("#pl-scenes button", root).forEach(b => b.classList.toggle("active", Number(b.dataset.scene) === P.scene));
     applyPrefs();
   }
@@ -153,7 +153,7 @@ const Player = (() => {
       <div class="listen-icon">${P.playing ? "🎧" : "⏸"}</div>
       <div class="listen-meta">Szene ${s.sceneIndex + 1}/${P.story.scenes.length} · ${escapeHtml(scene.title)}</div>
       <div class="listen-meta">Satz ${s.indexInScene + 1} von ${scene.sentences.length}</div>
-      ${P.peek ? `<div class="peek"><p class="jp">${Content.sentenceHtml(s, { statusOf: Store.status })}</p><p class="ro">${escapeHtml(Content.romajiLine(s.tokens))}</p><p class="de">${escapeHtml(s.de)}</p></div>` : ""}
+      ${P.peek ? `<div class="peek"><p class="jp">${Content.sentenceHtml(s, { statusOf: Store.look })}</p><p class="ro">${escapeHtml(Content.romajiLine(s.tokens))}</p><p class="de">${escapeHtml(s.de)}</p></div>` : ""}
       <div class="listen-actions">
         <button class="secondary" data-act="peek">${P.peek ? "Satz ausblenden" : "Aktuellen Satz zeigen"}</button>
         <button class="secondary" data-act="to-read">📖 Ganzen Text einblenden</button>
@@ -304,8 +304,8 @@ const Player = (() => {
     $$(".tok[data-k]", root).forEach(t => {
       const vid = Content.vocabIdOf(t.dataset.k);
       if (!Content.isLearnable(vid)) return;
-      t.classList.remove("st-unknown", "st-known", "st-saved", "st-active");
-      t.classList.add(`st-${Store.status(vid)}`);
+      t.classList.remove("st-plain", "st-saved", "st-b1", "st-b2", "st-b3");
+      t.classList.add(`st-${Store.look(vid)}`);
     });
   }
 
