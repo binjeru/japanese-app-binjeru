@@ -84,10 +84,10 @@ const Store = (() => {
     if (db.userVocab[vid] && db.userVocab[vid].known) return "known";
     return "unknown";
   }
-  // Darstellung im Text: Merkliste grau, Fach 1–3 farbig unterstrichen, ab Fach 4 (und alles andere) normal
+  // Darstellung im Text: Merkliste grau und gepunktet unterstrichen, Lernkartei in der Farbe des Fachs, alles andere normal
   function look(vid) {
     const c = cardOf(vid);
-    if (c) return c.box <= 3 ? `b${c.box}` : "plain";
+    if (c) return `b${c.box}`;
     return savedOf(vid) ? "saved" : "plain";
   }
   function uv(vid) {

@@ -141,7 +141,7 @@ const Player = (() => {
         <span>Du kannst sie jederzeit wieder hören. Willst du prüfen, welche Wörter du schon kennst?</span>
         <div><button class="primary" data-act="check">Wortschatz-Check starten</button> <button class="secondary" data-act="restart">Von vorn</button></div>
       </div>
-      <p class="hint legend">Wort antippen = Details · <span class="tok st-saved">Merkliste</span> · <span class="tok st-b1">Fach 1</span> <span class="tok st-b2">Fach 2</span> <span class="tok st-b3">Fach 3</span> · ab Fach 4 ohne Strich</p>`;
+      <p class="hint legend">Wort antippen = Details · <span class="tok st-saved">Merkliste</span> · <span class="tok st-b1">Fach 1</span> <span class="tok st-b2">Fach 2</span> <span class="tok st-b3">Fach 3</span> <span class="tok st-b4">Fach 4</span> <span class="tok st-b5">Fach 5</span></p>`;
     $$("#pl-scenes button", root).forEach(b => b.classList.toggle("active", Number(b.dataset.scene) === P.scene));
     applyPrefs();
   }
@@ -304,7 +304,7 @@ const Player = (() => {
     $$(".tok[data-k]", root).forEach(t => {
       const vid = Content.vocabIdOf(t.dataset.k);
       if (!Content.isLearnable(vid)) return;
-      t.classList.remove("st-plain", "st-saved", "st-b1", "st-b2", "st-b3");
+      t.classList.remove("st-plain", "st-saved", "st-b1", "st-b2", "st-b3", "st-b4", "st-b5");
       t.classList.add(`st-${Store.look(vid)}`);
     });
   }
