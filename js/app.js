@@ -158,20 +158,47 @@ RENDER.today = () => {
     ${recent.length ? `<div class="panel"><h3>Zuletzt gelernt & gesammelt</h3><div class="chips">${recent.map(r =>
       `<span class="chip"><span class="jp">${wordHtml(r.vid)}</span> ${escapeHtml(DICT[r.vid].de)} <small>${r.label}</small></span>`).join("")}</div></div>` : ""}`;
 };
+document.addEventListener("click", e => {
+  const b = e.target.closest("#lib-tab button");
+  if (b) { libTab = b.dataset.v; RENDER.library(); }
+});
 $("#today").addEventListener("click", e => {
   if (e.target.closest('[data-act="session"]')) { showView("deck"); Deck.start("due"); }
   if (e.target.closest('[data-act="practice"]')) { showView("deck"); Deck.start("practice"); }
 });
 
 // ---------- Bibliothek ----------
+// Zwei Ansichten: „Offen“ (Liste) und „Fertig gewebt“ (Galerie der Geschichten, deren Wörter alle sitzen –
+// als gewusst markiert, abgeschlossen oder ab Fach 4). Fällt ein Wort zurück, ist die Geschichte wieder offen.
+let libTab = "open";
+const storyDone = cov => !!cov && cov.unknownWords === 0;
 RENDER.library = () => {
   const due = Store.dueQueue().length;
-  $("#library").innerHTML = (due ? `
-    <div class="panel gate-note">🔒 Zuerst die Tagesabfrage (${due} ${due === 1 ? "Karte" : "Karten"}), dann geht's mit den Geschichten weiter.
-      <button class="primary" data-goto-session>Tagesabfrage starten</button></div>` : "") + Content.catalog.map(m => {
+  const rows = Content.catalog.map(m => {
     const s = Content.story(m.id); // null, solange noch nicht geladen
+    return { m, s, cov: s && Content.coverage(m.id, Store.mastery) };
+  });
+  const done = rows.filter(r => storyDone(r.cov));
+  if (!done.length) libTab = "open";
+  const tabs = done.length ? `
+    <div class="toolbar lib-tabs"><div class="segmented" id="lib-tab">
+      <button data-v="open" class="${libTab === "open" ? "active" : ""}">Offen · ${rows.length - done.length}</button>
+      <button data-v="done" class="${libTab === "done" ? "active" : ""}">完 Fertig gewebt · ${done.length}</button>
+    </div></div>` : "";
+  const gate = due ? `
+    <div class="panel gate-note">🔒 Zuerst die Tagesabfrage (${due} ${due === 1 ? "Karte" : "Karten"}), dann geht's mit den Geschichten weiter.
+      <button class="primary" data-goto-session>Tagesabfrage starten</button></div>` : "";
+  const body = libTab === "done" ? `
+    <div class="done-gallery">${done.map(({ m, s }) => {
+      const p = Store.progress(m.id);
+      return `<button class="done-item" data-open-story="${m.id}">
+          ${tapestry(m, 100, "gallery")}
+          <b class="jp">${m.titleJp}</b><small>${escapeHtml(m.titleDe)}</small>
+          <span class="meta">${levelBadge(m.level)}${p.listenCount ? ` · ${p.listenCount}× gehört` : ""}</span>
+        </button>`;
+    }).join("")}</div>`
+    : rows.filter(r => !storyDone(r.cov)).map(({ m, s, cov }) => {
     const p = Store.progress(m.id);
-    const cov = s && Content.coverage(m.id, Store.mastery);
     const covCls = !cov ? "" : cov.pct >= 90 ? "high" : cov.pct >= 60 ? "mid" : "low";
     // Was von den noch nicht gefestigten Wörtern schon unterwegs ist
     const open = cov ? [
@@ -181,7 +208,7 @@ RENDER.library = () => {
     ].filter(Boolean).join(" · ") : "";
     return `
       <button class="story-card" data-open-story="${m.id}">
-        ${tapestry(m, cov ? cov.pct : null, "small")}
+        ${tapestry(m, cov ? Math.min(cov.pct, 99) : null, "small")}
         <div class="story-card-body">
           <b>${levelBadge(m.level)} <span class="jp">${m.titleJp}</span> <small>${escapeHtml(m.titleDe)}</small></b>
           <span class="desc">${escapeHtml(m.description)}</span>
@@ -194,6 +221,7 @@ RENDER.library = () => {
         </div>
       </button>`;
   }).join("");
+  $("#library").innerHTML = gate + tabs + body;
   // Fehlende Geschichten im Hintergrund laden, dann Abdeckung anzeigen
   if (Content.stories.length < Content.catalog.length) Content.loadAll().then(() => currentView === "library" && RENDER.library());
 };

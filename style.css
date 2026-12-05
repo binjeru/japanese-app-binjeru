@@ -179,6 +179,8 @@ rt { font-size: .5em; color: var(--muted); }
 .tapestry.done .tp-cloth::after, .tapestry.done .tp-cloth::before { display: none; }
 .tp-seal { position: absolute; z-index: 5; right: -6px; bottom: -4px; width: 22px; height: 22px; display: grid; place-items: center; font-size: .78rem; color: #fff; background: var(--accent); border-radius: 4px; transform: rotate(-6deg); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
 .tapestry.large .tp-seal { width: 28px; height: 28px; font-size: 1rem; }
+.tapestry.gallery { --w: 168px; align-self: center; }
+.tapestry.gallery .tp-seal { width: 34px; height: 34px; font-size: 1.2rem; right: -8px; }
 /* Muster für Geschichten ohne Bild: 青海波 (Wellen) */
 .tp-pattern { --c1: hsl(var(--hue) 45% 32%); --c2: hsl(var(--hue) 35% 88%); display: grid; place-items: center;
   background-color: var(--c1);
@@ -197,6 +199,15 @@ rt { font-size: .5em; color: var(--muted); }
 
 /* ---------- Bibliothek ---------- */
 .library { display: grid; gap: 12px; }
+.lib-tabs { margin-bottom: 4px; }
+/* Fertig gewebte Geschichten: Galerie großer Wandteppiche */
+.done-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; }
+.done-item { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 18px 12px 14px; text-align: center;
+  background: var(--surface); background-image: var(--washi); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); transition: border-color .15s, box-shadow .15s; }
+.done-item:hover { border-color: var(--accent); box-shadow: 0 4px 14px rgba(60, 40, 20, .14); }
+.done-item .tapestry { margin-bottom: 14px; }
+.done-item b { font-family: var(--serif); font-size: 1.15rem; }
+.done-item small { color: var(--muted); }
 .story-card {
   display: flex; gap: 16px; text-align: left; width: 100%;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
@@ -577,6 +588,8 @@ textarea.text-input { resize: vertical; }
   .story-hero .tapestry { align-self: center; }
   .tapestry.large { --w: 112px; }
   .tapestry.small { --w: 62px; }
+  .done-gallery { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .tapestry.gallery { --w: 124px; }
   .boxes4, .boxes4.boxes5 { grid-template-columns: repeat(2, 1fr); }
   .flash-word, .check-word { font-size: 2.6rem; }
   .big-char { font-size: 4.5rem; }
