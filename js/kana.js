@@ -1,5 +1,5 @@
 "use strict";
-// Kana-Übung (Extra im Profil): Tabelle und Quiz
+// Kana-Übung (Extra im Profil): Tabelle, Quiz und Schreiben (js/kana-write.js)
 
 const KanaPractice = (() => {
   const ALL_KANA = []; // { char, romaji, group, script }
@@ -41,7 +41,9 @@ const KanaPractice = (() => {
     modeSeg.set(m);
     $("#kana-table-wrap").classList.toggle("hidden", m !== "table");
     $("#kana-quiz-wrap").classList.toggle("hidden", m !== "quiz");
+    $("#kana-write-wrap").classList.toggle("hidden", m !== "write");
     if (m === "table") renderTable();
+    if (m === "write") KanaWrite.render();
   }
 
   // ---------- Tabelle ----------
@@ -192,6 +194,7 @@ const KanaPractice = (() => {
   }
 
   function onKey(e) {
+    if (!$("#kana-write-wrap").classList.contains("hidden")) { KanaWrite.onKey(e); return; }
     if (!kq || $("#kq-play").classList.contains("hidden") || $("#kana-quiz-wrap").classList.contains("hidden")) return;
     if (/^[1-4]$/.test(e.key) && !kq.answered && !$("#kq-choices").classList.contains("hidden")) {
       const btn = $$("#kq-choices button")[Number(e.key) - 1];

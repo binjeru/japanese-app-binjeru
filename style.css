@@ -544,6 +544,19 @@ textarea.text-input { resize: vertical; }
 .quiz-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: .9rem; margin: 8px 0 12px; }
 .big-char { font-family: var(--jp); font-size: 6rem; text-align: center; line-height: 1.3; margin: 8px 0 20px; }
 .big-char.romaji { font-family: system-ui, sans-serif; font-size: 4rem; }
+/* Kana schreiben */
+.kw-prompt { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 6px 0 2px; }
+.kw-romaji { font-size: 3rem; font-weight: 700; letter-spacing: .02em; }
+.kw-prompt .secondary { padding: 6px 12px; }
+.kw-image { margin: 12px auto 0; max-width: 330px; text-align: center; }
+.kw-image img { width: 100%; height: auto; border-radius: 10px; background: #fff; display: block; }
+.kw-image figcaption { font-size: .72rem; margin-top: 3px; }
+.kw-image figcaption a { color: var(--muted); }
+.kw-merk { background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; margin: 12px 0 6px; line-height: 1.55; }
+.kw-merk b { color: var(--accent); }
+.kw-example { text-align: center; margin: 6px 0 4px; }
+.kw-example .jp { font-size: 1.25rem; }
+.kw-hard .jp { font-size: 1.2rem; margin: 0 2px; }
 .choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .choices button { border: 2px solid var(--border); background: var(--surface); border-radius: 12px; padding: 14px; font-size: 1.3rem; font-family: var(--jp); }
 .choices button:hover:not(:disabled) { border-color: var(--accent); }

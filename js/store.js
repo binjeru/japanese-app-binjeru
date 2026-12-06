@@ -16,7 +16,8 @@ const Store = (() => {
     activations: {},   // Datum → Anzahl aktivierter Karten
     extraNew: {},      // Datum → zusätzliche Plätze für neue Karten (Tageslimit übersteuert)
     days: [],         // Tage mit Lernaktivität
-    kana: {},          // Kana-Übungsstatistik
+    kana: {},          // Kana-Übungsstatistik (Quiz)
+    kanaWrite: {},     // Kana schreiben: Zeichen → { c: gewusst, w: noch nicht }
     // Heisig-Kanji: eigene Kartei. frames: Rahmen → { keyword, story }; unlocked: höchster freigeschalteter Rahmen
     heisig: { frames: {}, cards: [], reviews: [], unlocked: 0, activations: {}, newPerDay: 10 },
     prefs: { furi: true, kanji: true, romaji: false, de: false, speed: "1", mode: "read", topics: [] },

@@ -97,7 +97,7 @@
       <h1>仮名 <small>Kana üben</small></h1>
       <div class="toolbar">
         <button class="secondary" data-goto="profile">← Profil</button>
-        <div class="segmented" id="kana-mode"><button data-v="table">Tabelle</button><button data-v="quiz">Quiz</button></div>
+        <div class="segmented" id="kana-mode"><button data-v="table">Tabelle</button><button data-v="quiz">Quiz</button><button data-v="write">Schreiben</button></div>
       </div>
       <div id="kana-table-wrap">
         <div class="toolbar">
@@ -132,6 +132,7 @@
         </div>
         <div class="panel narrow hidden" id="kq-result"></div>
       </div>
+      <div id="kana-write-wrap" class="hidden"><div id="kana-write"></div></div>
     </section>
   </main>
 
@@ -156,10 +157,13 @@
   <script src="js/kanji-suggest.js"></script>
   <script src="js/speech.js"></script>
   <script src="js/strokes.js"></script>
+  <script src="data/kana-strokes.js"></script>
+  <script src="data/kana-merk.js"></script>
   <script src="js/kanji-draw.js"></script>
   <script src="js/heisig.js"></script>
   <!-- Oberfläche -->
   <script src="js/player.js"></script>
+  <script src="js/kana-write.js"></script>
   <script src="js/kana.js"></script>
   <script src="js/kanji-view.js"></script>
   <script src="js/shadow.js"></script>

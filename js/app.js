@@ -793,6 +793,7 @@ RENDER.profile = () => {
       <div class="row wrap">
         <button class="secondary" data-kana="table">あ Kana-Tabelle</button>
         <button class="secondary" data-kana="quiz">ア Kana-Quiz</button>
+        <button class="secondary" data-kana="write">✎ Kana schreiben</button>
       </div>
     </div>
     ${ownStoriesPanel()}

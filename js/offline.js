@@ -23,6 +23,7 @@ const Offline = (() => {
     $$("script[src], link[rel=stylesheet][href]").forEach(el => add(el.src || el.href));
     add("data/top2000.js");
     KanjiStrokes.files(Heisig.TOTAL).forEach(add);
+    KanaWrite.images().forEach(add);
     for (const m of Content.catalog) {
       if (m.own) continue;                 // eigene Geschichten liegen schon im Browser
       add(`data/stories/${m.id}.js`);
