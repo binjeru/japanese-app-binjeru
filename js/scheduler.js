@@ -108,6 +108,12 @@ const Scheduler = (() => {
     const left = Math.max(0, MAX_REVIEWS_PER_DAY - reviewsToday(deck, now).length);
     return deck.cards.filter(c => isDue(c, now)).sort(queueOrder).slice(0, left);
   }
+  // Freiwillige Zusatzrunde nach erreichter Tagesgrenze: die nächsten fälligen Karten in gleicher Reihenfolge
+  const EXTRA_BATCH = 25;
+  function extraQueue(deck, now, n = EXTRA_BATCH) {
+    if (dueQueue(deck, now).length) return [];
+    return deck.cards.filter(c => isDue(c, now)).sort(queueOrder).slice(0, n);
+  }
   // Vorschau: wie viele Karten an den nächsten Tagen fällig werden (Index 0 = morgen). Nach heutigem Stand,
   // ohne die heute noch offene Abfrage; was über die Tagesgrenze hinausgeht, zählt zu morgen.
   function forecast(deck, now, days = 7) {
@@ -127,8 +133,8 @@ const Scheduler = (() => {
   const allowance = (deck, now, limit) => newAllowance(limit, activatedToday(deck, now), lapsesToday(deck, now));
 
   return {
-    MIN, DAY, BOXES, INTERVALS, WORD_INTERVALS, LONG_TERM_INTERVAL, MAX_NEW_PER_DAY, MAX_REVIEWS_PER_DAY, BOX_NAMES,
+    MIN, DAY, BOXES, INTERVALS, WORD_INTERVALS, LONG_TERM_INTERVAL, MAX_NEW_PER_DAY, MAX_REVIEWS_PER_DAY, EXTRA_BATCH, BOX_NAMES,
     dayStart, inDays, sameDay, newCard, boxOf, review, isRetiring, isDue, isPracticable, isLapse, queueOrder, newAllowance, migrate, shortenLongTerm,
-    dayKey, reviewsToday, lapsesToday, activatedToday, dueTotal, dueQueue, forecast, gateOpen, practiceCards, allowance,
+    dayKey, reviewsToday, lapsesToday, activatedToday, dueTotal, dueQueue, extraQueue, forecast, gateOpen, practiceCards, allowance,
   };
 })();

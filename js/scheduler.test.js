@@ -97,6 +97,16 @@ test("Tagesabfrage: Fach 1 zuerst, höchstens 50 pro Tag, danach freigegeben", (
   eq(S.dueTotal(deck, T0), 63, "Rest bleibt fällig für morgen");
 });
 
+test("Zusatzrunde erst nach der Tagesgrenze, in Paketen", () => {
+  const cards = [];
+  for (let i = 0; i < 80; i++) cards.push(card(4, at(10, 4)));
+  const deck = { cards, reviews: [], activations: {} };
+  eq(S.extraQueue(deck, T0).length, 0, "vor der Tagesgrenze keine Zusatzrunde");
+  for (let i = 0; i < 50; i++) deck.reviews.push({ reviewedAt: T0, rating: "good", boxBefore: 4, boxAfter: 5 });
+  eq(S.extraQueue(deck, T0).length, S.EXTRA_BATCH);
+  eq(S.gateOpen(deck, T0), true, "Zusatzrunde sperrt nichts");
+});
+
 test("Üben zählt nicht für die Tagesgrenze", () => {
   const deck = { cards: [card(2, at(16, 4))], reviews: [{ reviewedAt: T0, rating: "good", boxBefore: 1, boxAfter: 1, practice: true }], activations: {} };
   eq(S.reviewsToday(deck, T0).length, 0); eq(S.gateOpen(deck, T0), false);

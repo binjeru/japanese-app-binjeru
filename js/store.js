@@ -127,6 +127,7 @@ const Store = (() => {
   const lapsesToday = (now = Date.now()) => Scheduler.lapsesToday(deck(), now);
   const dueQueue = (now = Date.now()) => Scheduler.dueQueue(deck(), now);
   const dueTotal = (now = Date.now()) => Scheduler.dueTotal(deck(), now);
+  const extraQueue = (now = Date.now()) => Scheduler.extraQueue(deck(), now);
   const forecast = (now = Date.now()) => Scheduler.forecast(deck(), now);
   const gateOpen = (now = Date.now()) => Scheduler.gateOpen(deck(), now);
   const practiceCards = (now = Date.now()) => Scheduler.practiceCards(deck(), now);
@@ -322,7 +323,7 @@ const Store = (() => {
   return {
     get db() { return db; }, persist, onChange, touchDay,
     status, mastery, look, setKnown, encounter, saveWord, unsave, savedOf, cardOf,
-    activatedToday, lapsesToday, dueQueue, dueTotal, forecast, gateOpen, practiceCards, newAllowance, dayLimit, raiseLimit, activate, review, practice,
+    activatedToday, lapsesToday, dueQueue, extraQueue, dueTotal, forecast, gateOpen, practiceCards, newAllowance, dayLimit, raiseLimit, activate, review, practice,
     doneCount, READ_INTERVAL, readCheckable, readDueAt, readResult, imported, importKnown,
     isFav, toggleFav, importFavs,
     progress, needsSceneCheck, markSceneChecked, setPosition, startedListening, completed, streak,

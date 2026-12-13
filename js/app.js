@@ -97,7 +97,7 @@ function forecastHtml(counts, openToday, now = Date.now()) {
           <div class="fc-track"><span style="height:${Math.round((n / max) * 100)}%"></span></div>
           <small>${i ? day(i).toLocaleDateString("de-CH", { weekday: "short" }).replace(".", "") : "morgen"}</small>
         </div>`).join("")}</div>
-      <p class="hint">Nach heutigem Stand. Jede neue Karte kommt morgen dazu.${openToday ? ` Noch ohne die ${openToday} offenen von heute.` : ""}${counts.some(n => n > limit) ? ` Abgefragt werden höchstens ${limit} pro Tag, der Rest am Folgetag.` : ""}</p>
+      <p class="hint">Nach heutigem Stand. Jede neue Karte kommt morgen dazu.${openToday ? ` Noch ohne die ${openToday} offenen von heute.` : ""}${counts.some(n => n > limit) ? ` Abgefragt werden ${limit} pro Tag, der Rest am Folgetag (oder freiwillig in einer Zusatzrunde).` : ""}</p>
     </div>`;
 }
 
@@ -526,6 +526,12 @@ const Deck = (() => {
   let openBox = 0; // Fach, dessen Wortliste in der Übersicht aufgeklappt ist
   const BOX_HELP = ["", "täglich", "nach 2 Tagen", "nach 5 Tagen", "nach 10 Tagen", "nach 25 Tagen; gewusst → abgeschlossen"];
 
+  // Knopf für die freiwillige Zusatzrunde (nur wenn die Tagesgrenze erreicht ist und noch Karten fällig sind)
+  function extraBtn(cls = "secondary") {
+    const n = Store.extraQueue().length;
+    return n ? `<button class="${cls}" data-act="start-extra">＋ Weitere ${n} fällige ${n === 1 ? "Karte" : "Karten"} abfragen</button>` : "";
+  }
+
   function renderOverview() {
     const now = Date.now();
     const due = Store.dueQueue(now);
@@ -541,7 +547,9 @@ const Deck = (() => {
         Gewusst → ein Fach weiter, nicht gewusst → zurück in Fach 1.</p>
       <button class="primary big" data-act="start-due">Tagesabfrage starten</button>
       <p class="hint">Danach sind Geschichten und neue Wörter freigeschaltet.</p>`;
-    else if (dueTotal) head = `<p class="ok-line">✓ Für heute genug abgefragt (${Scheduler.MAX_REVIEWS_PER_DAY} Karten).</p><p class="hint">Die restlichen ${dueTotal} fälligen Karten kommen morgen dran.</p>`;
+    else if (dueTotal) head = `<p class="ok-line">✓ Tagesabfrage erledigt (${Scheduler.MAX_REVIEWS_PER_DAY} Karten).</p>
+      <p class="hint">Noch ${dueTotal} weitere ${dueTotal === 1 ? "Karte ist" : "Karten sind"} fällig. Sie kommen morgen dran – oder du holst sie jetzt auf.</p>
+      ${extraBtn("primary")}`;
     else head = `<p class="ok-line">✓ Tagesabfrage erledigt</p>${nextDue ? `<p class="hint">Nächste Abfrage: <b>${fmtDue(nextDue.dueAt)}</b>.</p>` : ""}`;
     $("#deck").innerHTML = `
       <div class="panel deck-head">
@@ -608,7 +616,7 @@ const Deck = (() => {
   // mode "due": Pflichtabfrage der fälligen Karten · "practice": Fach 1 frei üben (ohne Wirkung)
   function start(mode = "due") {
     // Welche Karten drankommen, bestimmt der Scheduler; die Reihenfolge ist zufällig
-    const cards = shuffle(mode === "practice" ? Store.practiceCards() : Store.dueQueue());
+    const cards = shuffle(mode === "practice" ? Store.practiceCards() : mode === "extra" ? Store.extraQueue() : Store.dueQueue());
     if (!cards.length) { toast(mode === "practice" ? "In Fach 1 ist heute nichts zu üben." : "Gerade ist keine Karte fällig."); renderOverview(); return; }
     S = { mode, queue: cards.map(c => c.id), revealed: false, done: 0, good: 0, again: 0 };
     renderSession(true);
@@ -622,14 +630,17 @@ const Deck = (() => {
     const el = $("#deck");
     if (!S.queue.length) {
       const practice = Store.practiceCards().length;
-      const due = S.mode === "due";
+      const due = S.mode !== "practice";
+      const rest = due ? Store.dueTotal() : 0;
       el.innerHTML = `
         <div class="panel center">
-          <h2>お疲れさま！ <small>${due ? "Tagesabfrage erledigt" : "Fach 1 geübt"}</small></h2>
+          <h2>お疲れさま！ <small>${S.mode === "extra" ? "Zusatzrunde erledigt" : due ? "Tagesabfrage erledigt" : "Fach 1 geübt"}</small></h2>
           <p>${due ? `<b>${S.done}</b> Karten abgefragt · ${S.good}× gewusst · ${S.again}× zurück in Fach 1`
             : `${S.done} Durchgänge geübt. Ob die Karten in Fach 2 kommen, entscheidet die Abfrage morgen.`}</p>
-          ${due && Store.gateOpen() ? `<p class="ok-line">Geschichten und neue Wörter sind jetzt freigeschaltet.</p>` : ""}
+          ${S.mode === "due" && Store.gateOpen() ? `<p class="ok-line">Geschichten und neue Wörter sind jetzt freigeschaltet.</p>` : ""}
+          ${due && rest && Store.gateOpen() ? `<p class="hint">Noch ${rest} weitere ${rest === 1 ? "Karte ist" : "Karten sind"} fällig – nur wenn du Zeit hast.</p>` : ""}
           <div class="row center">
+            ${due ? extraBtn() : ""}
             ${due && practice ? `<button class="secondary" data-act="start-practice">Fach 1 üben · ${practice}</button>` : ""}
             ${due && Store.gateOpen() ? `<button class="secondary" data-goto="library">Zu den Geschichten</button>` : ""}
             <button class="primary" data-act="close">Fertig</button>
@@ -644,8 +655,8 @@ const Deck = (() => {
     const s = sentenceFor(card);
     el.innerHTML = `
       <div class="session-top">
-        <span class="hint on-page"><b>${S.mode === "due" ? "Tagesabfrage" : "Fach 1 üben – zählt nicht"}</b> · ${S.done} erledigt · ${S.queue.length} übrig</span>
-        <button class="link on-page" data-act="end">${S.mode === "due" ? "Unterbrechen" : "Beenden"}</button>
+        <span class="hint on-page"><b>${S.mode === "due" ? "Tagesabfrage" : S.mode === "extra" ? "Zusatzrunde" : "Fach 1 üben – zählt nicht"}</b> · ${S.done} erledigt · ${S.queue.length} übrig</span>
+        <button class="link on-page" data-act="end">${S.mode === "practice" ? "Beenden" : "Unterbrechen"}</button>
       </div>
       <div class="panel flash ${S.revealed ? "revealed" : ""}">
         <span class="tag box-tag box4-${box}">Fach ${box} · ${Scheduler.BOX_NAMES[box]}</span>
@@ -677,7 +688,7 @@ const Deck = (() => {
     const id = S.queue.shift();
     S.done++;
     rating === "good" ? S.good++ : S.again++;
-    if (S.mode === "due") {
+    if (S.mode !== "practice") {
       Store.review(id, rating, { furigana: true, autoAudio: true });
     } else {
       // Üben: nicht gewusste Karten kommen nach ein paar anderen nochmal
@@ -722,6 +733,7 @@ const Deck = (() => {
     const card = S && S.queue.length ? Store.db.cards.find(c => c.id === S.queue[0]) : null;
     switch (act.dataset.act) {
       case "start-due": start("due"); break;
+      case "start-extra": start("extra"); break;
       case "start-practice": start("practice"); break;
       case "reveal": S.revealed = true; renderSession(false); break;
       case "again": rate("again"); break;
