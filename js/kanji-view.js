@@ -41,6 +41,12 @@ const KanjiView = (() => {
     return days <= 0 ? "heute" : days === 1 ? "morgen" : `in ${days} Tagen`;
   }
 
+  // Knopf für die freiwillige Zusatzrunde (nur wenn die Tagesgrenze erreicht ist und noch Kanji fällig sind)
+  function extraBtn(cls = "secondary") {
+    const n = Heisig.extraQueue().length;
+    return n ? `<button class="${cls}" data-k="extra">＋ Weitere ${n} fällige Kanji abfragen</button>` : "";
+  }
+
   // ---------- Übersicht ----------
   function renderOverview() {
     const now = Date.now();
@@ -60,11 +66,12 @@ const KanjiView = (() => {
         <div class="progress"><div class="progress-bar" style="width:${(Heisig.unlocked / Heisig.TOTAL) * 100}%"></div></div>
         <div class="row center">
           ${due ? `<button class="primary big" data-k="review">Tagesabfrage · ${due}</button>` : ""}
+          ${!due ? extraBtn() : ""}
           ${next && allowance ? `<button class="primary big" data-k="learn">Neue Rahmen lernen · ab ${next} (heute noch ${allowance})</button>` : ""}
           ${practice ? `<button class="secondary" data-k="practice">Fach 1 üben · ${practice} (zählt nicht)</button>` : ""}
         </div>
         ${due ? `<p class="hint center">Erst die fälligen Kanji – danach kannst du neue Rahmen lernen. Nicht gewusst → zurück in Fach 1.</p>`
-          : `<p class="hint center">${cards.length ? "✓ Tagesabfrage erledigt." : "Noch keine Kanji in der Kartei."}${nextDue && !Heisig.dueTotal(now) ? ` Nächste Abfrage ${fmtNext(nextDue.dueAt)}.` : ""}${Heisig.dueTotal(now) ? ` Für heute genug abgefragt – der Rest kommt morgen.` : ""}${next && !allowance && cards.length ? " Für heute sind genug neue Rahmen dazugekommen." : ""}</p>`}
+          : `<p class="hint center">${cards.length ? "✓ Tagesabfrage erledigt." : "Noch keine Kanji in der Kartei."}${nextDue && !Heisig.dueTotal(now) ? ` Nächste Abfrage ${fmtNext(nextDue.dueAt)}.` : ""}${Heisig.dueTotal(now) ? ` Noch ${Heisig.dueTotal(now)} weitere fällig – sie kommen morgen dran, oder du holst sie jetzt auf.` : ""}${next && !allowance && cards.length ? " Für heute sind genug neue Rahmen dazugekommen." : ""}</p>`}
       </div>
       ${cards.length ? forecastHtml(Heisig.forecast(now), due, now) : ""}
       <div class="boxes4 boxes5 compact">${boxes.map((n, i) => `
@@ -165,21 +172,24 @@ const KanjiView = (() => {
   // reviewMode "due": Tagesabfrage · "practice": Fach 1 frei üben (ohne Wirkung)
   function startReview(reviewMode = "due") {
     // Welche Kanji drankommen, bestimmt der Scheduler; die Reihenfolge ist zufällig
-    const cards = shuffle(reviewMode === "practice" ? Heisig.practiceCards() : Heisig.dueQueue());
+    const cards = shuffle(reviewMode === "practice" ? Heisig.practiceCards() : reviewMode === "extra" ? Heisig.extraQueue() : Heisig.dueQueue());
     if (!cards.length) { toast(reviewMode === "practice" ? "In Fach 1 ist heute nichts zu üben." : "Gerade ist kein Kanji fällig."); return; }
     show("review", { reviewMode, queue: cards.map(c => c.id), revealed: false, storyOpen: false, drawn: [], check: null, done: 0, good: 0, again: 0 });
   }
 
   function renderReview() {
     if (!K.queue.length) {
-      const due = K.reviewMode === "due";
+      const due = K.reviewMode !== "practice";
       const practice = Heisig.practiceCards().length;
+      const rest = due ? Heisig.dueTotal() : 0;
       root.innerHTML = `
         <div class="panel center">
-          <h2>お疲れさま！ <small>${due ? "Tagesabfrage erledigt" : "Fach 1 geübt"}</small></h2>
+          <h2>お疲れさま！ <small>${K.reviewMode === "extra" ? "Zusatzrunde erledigt" : due ? "Tagesabfrage erledigt" : "Fach 1 geübt"}</small></h2>
           <p>${due ? `<b>${K.done}</b> Kanji abgefragt · ${K.good}× gewusst · ${K.again}× zurück in Fach 1`
             : `${K.done} Durchgänge geübt. Ob die Rahmen in Fach 2 kommen, entscheidet die Abfrage morgen.`}</p>
+          ${due && rest && Heisig.gateOpen() ? `<p class="hint">Noch ${rest} weitere Kanji fällig – nur wenn du Zeit hast.</p>` : ""}
           <div class="row center">
+            ${due ? extraBtn() : ""}
             ${due && Heisig.nextFrame() && Heisig.newAllowance() ? `<button class="secondary" data-k="learn">Neue Rahmen lernen</button>` : ""}
             ${due && practice ? `<button class="secondary" data-k="practice">Fach 1 üben · ${practice}</button>` : ""}
             <button class="primary" data-k="overview">Fertig</button>
@@ -191,7 +201,7 @@ const KanjiView = (() => {
     const n = card.frame, k = Heisig.frame(n), e = Heisig.entry(n);
     const box = Scheduler.boxOf(card);
     root.innerHTML = `
-      <div class="session-top"><span class="hint on-page"><b>${K.reviewMode === "due" ? "Tagesabfrage" : "Fach 1 üben – zählt nicht"}</b> · ${K.done} erledigt · ${K.queue.length} übrig</span><button class="link on-page" data-k="overview">${K.reviewMode === "due" ? "Unterbrechen" : "Beenden"}</button></div>
+      <div class="session-top"><span class="hint on-page"><b>${K.reviewMode === "due" ? "Tagesabfrage" : K.reviewMode === "extra" ? "Zusatzrunde" : "Fach 1 üben – zählt nicht"}</b> · ${K.done} erledigt · ${K.queue.length} übrig</span><button class="link on-page" data-k="overview">${K.reviewMode === "practice" ? "Beenden" : "Unterbrechen"}</button></div>
       <div class="panel flash kanji-flash">
         <span class="tag box-tag box4-${box}">${BOX_LABEL(box)}</span>
         <div class="frame-no">Rahmen ${n}</div>
@@ -250,7 +260,7 @@ const KanjiView = (() => {
     const id = K.queue.shift();
     K.done++;
     rating === "good" ? K.good++ : K.again++;
-    if (K.reviewMode === "due") Heisig.review(id, rating);
+    if (K.reviewMode !== "practice") Heisig.review(id, rating);
     else {
       Heisig.practice(id, rating);
       if (rating === "again") K.queue.splice(Math.min(3, K.queue.length), 0, id);
@@ -297,6 +307,7 @@ const KanjiView = (() => {
       case "learn": show("learn", { learnedNow: 0 }); break;
       case "review": startReview("due"); break;
       case "practice": startReview("practice"); break;
+      case "extra": startReview("extra"); break;
       case "replay": { const st = $("#k-stage", root); const n = K.mode === "review" ? Store.db.heisig.cards.find(c => c.id === K.queue[0]).frame : K.mode === "detail" ? K.frame : Heisig.nextFrame(); drawKanji(st, n); break; }
       case "learned": learnCurrent($("#k-story", root).value); break;
       case "accept": learnCurrent(Heisig.suggestion(Heisig.nextFrame()).s); break;
