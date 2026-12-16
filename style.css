@@ -320,6 +320,7 @@ rt { font-size: .5em; color: var(--muted); }
 button.rate { border: 2px solid var(--border); background: var(--surface); border-radius: 12px; padding: 11px 20px; font-weight: 600; }
 button.rate.bad { color: var(--bad); } button.rate.bad:hover { background: var(--bad-soft); border-color: var(--bad); }
 button.rate.good { color: var(--good); } button.rate.good:hover { background: var(--good-soft); border-color: var(--good); }
+button.rate.ctx { color: var(--muted); } button.rate.ctx:hover { background: var(--bg); border-color: var(--muted); color: var(--text); }
 
 /* ---------- Merkliste ---------- */
 .saved-head p { margin: 0; }
@@ -732,3 +733,10 @@ button.primary, .segmented button.active { border-radius: 6px; }
 .leech-help textarea { width: 100%; box-sizing: border-box; }
 .leech-more p { margin: 4px 0; }
 .leech-more .de { font-size: .9rem; color: var(--muted); margin-bottom: 10px; }
+
+/* Bewertungsknöpfe auf dem Handy in einer Reihe (drei Knöpfe mit „Im Satz verstanden“) */
+@media (max-width: 560px) {
+  .rate-row { flex-wrap: nowrap; gap: 8px; }
+  .rate-row button.rate { flex: 1 1 0; min-width: 0; padding: 10px 6px; font-size: .9rem; line-height: 1.25; }
+  .rate-row button.rate kbd { display: none; }
+}

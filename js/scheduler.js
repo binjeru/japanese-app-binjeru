@@ -50,9 +50,13 @@ const Scheduler = (() => {
   const boxOf = card => card.box;
 
   // Abfrage einer fälligen Karte. rating: "again" (Noch nicht) | "good" (Gewusst)
+  // | "context" (isoliert nicht gewusst, im Satz verstanden: ein Fach zurück, kein Rückfall)
   function review(card, rating, now, intervals = INTERVALS) {
     const c = { ...card, reviewCount: card.reviewCount + 1, lastReviewedAt: now };
-    if (rating === "good") {
+    if (rating === "context") {
+      c.box = Math.max(1, card.box - 1);
+      c.dueAt = inDays(now, intervals[c.box]);
+    } else if (rating === "good") {
       c.correctCount++;
       if (card.box < BOXES) { c.box = card.box + 1; c.dueAt = inDays(now, intervals[c.box]); }
       else c.dueAt = inDays(now, LONG_TERM_INTERVAL);

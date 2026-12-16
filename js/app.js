@@ -646,7 +646,7 @@ const Deck = (() => {
     // Welche Karten drankommen, bestimmt der Scheduler; die Reihenfolge ist zufällig
     const cards = shuffle(mode === "practice" ? Store.practiceCards() : mode === "extra" ? Store.extraQueue() : mode === "leech" ? Store.leeches() : Store.dueQueue());
     if (!cards.length) { toast(mode === "practice" ? "In Fach 1 ist heute nichts zu üben." : mode === "leech" ? "Gerade gibt es keine Wackelwörter." : "Gerade ist keine Karte fällig."); renderOverview(); return; }
-    S = { mode, queue: cards.map(c => c.id), revealed: false, done: 0, good: 0, again: 0, noteEdit: false };
+    S = { mode, queue: cards.map(c => c.id), revealed: false, done: 0, good: 0, again: 0, context: 0, noteEdit: false };
     renderSession(true);
   }
 
@@ -669,6 +669,9 @@ const Deck = (() => {
       </div>`;
   }
 
+  // „Im Satz verstanden“: nur in der echten Abfrage und ab Fach 2 (in Fach 1 ändert es nichts)
+  const canContext = card => counts() && card.box > 1;
+
   function sentenceFor(card) {
     return Content.sentence(card.sentenceId) || Content.firstSentenceAny(card.vocabId);
   }
@@ -682,7 +685,7 @@ const Deck = (() => {
       el.innerHTML = `
         <div class="panel center">
           <h2>お疲れさま！ <small>${{ due: "Tagesabfrage erledigt", extra: "Zusatzrunde erledigt", practice: "Fach 1 geübt", leech: "Wackelwörter geübt" }[S.mode]}</small></h2>
-          <p>${due ? `<b>${S.done}</b> Karten abgefragt · ${S.good}× gewusst · ${S.again}× zurück in Fach 1`
+          <p>${due ? `<b>${S.done}</b> Karten abgefragt · ${S.good}× gewusst${S.context ? ` · ${S.context}× im Satz verstanden` : ""} · ${S.again}× zurück in Fach 1`
             : S.mode === "leech" ? `${S.done} Durchgänge geübt. Fächer und Fälligkeiten bleiben unverändert.`
             : `${S.done} Durchgänge geübt. Ob die Karten in Fach 2 kommen, entscheidet die Abfrage morgen.`}</p>
           ${S.mode === "due" && Store.gateOpen() ? `<p class="ok-line">Geschichten und neue Wörter sind jetzt freigeschaltet.</p>` : ""}
@@ -726,6 +729,7 @@ const Deck = (() => {
         <div class="row center rate-row">
           ${S.revealed ? `
             <button class="rate bad" data-act="again">Noch nicht <kbd>1</kbd></button>
+            ${canContext(card) ? `<button class="rate ctx" data-act="context" title="Isoliert nicht gewusst, im Satz verstanden: ein Fach zurück (Fach ${box - 1})">↺ Im Satz verstanden <kbd>3</kbd></button>` : ""}
             <button class="rate good" data-act="good">Gewusst <kbd>2</kbd></button>`
             : `<button class="primary big" data-act="reveal">Aufdecken <kbd>Leertaste</kbd></button>`}
         </div>
@@ -736,7 +740,7 @@ const Deck = (() => {
   function rate(rating) {
     const id = S.queue.shift();
     S.done++;
-    rating === "good" ? S.good++ : S.again++;
+    rating === "good" ? S.good++ : rating === "context" ? S.context++ : S.again++;
     if (counts()) {
       Store.review(id, rating, { furigana: true, autoAudio: true });
     } else {
@@ -792,6 +796,7 @@ const Deck = (() => {
       case "reveal": S.revealed = true; renderSession(false); break;
       case "again": rate("again"); break;
       case "good": rate("good"); break;
+      case "context": if (card && canContext(card)) rate("context"); break;
       case "say-word": if (card) Speech.say(DICT[card.vocabId].say || DICT[card.vocabId].r, 0.85); break;
       case "say-sentence": if (card) Player.playSentence(sentenceFor(card).id); break;
       case "end": case "close": S = null; renderOverview(); break;
@@ -804,6 +809,7 @@ const Deck = (() => {
     if (e.key === " " && !S.revealed) { e.preventDefault(); S.revealed = true; renderSession(false); }
     else if (S.revealed && e.key === "1") rate("again");
     else if (S.revealed && e.key === "2") rate("good");
+    else if (S.revealed && e.key === "3") { const card = Store.db.cards.find(c => c.id === S.queue[0]); if (card && canContext(card)) rate("context"); }
   }
   return { start, onKey };
 })();
