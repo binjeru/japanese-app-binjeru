@@ -1,5 +1,5 @@
 // はじめての居酒屋 – Das erste Izakaya (eigene Geschichte, N5 mit einigen neuen Wörtern)
-// Luca, 33, aus der Schweiz, isst am ersten Abend in Tokio in einem kleinen Lokal: Essensattrappen im
+// Nino, 34, aus Bern, isst am ersten Abend in Tokio in einem kleinen Lokal: Essensattrappen im
 // Fenster, Oshibori und kostenloses Wasser, Speisekarte nur auf Japanisch, Allergie, Otōshi, Nudeln
 // schlürfen, bezahlen an der Kasse, nur Bargeld – und kein Trinkgeld.
 // Wörter, die noch nicht im gemeinsamen Wörterbuch stehen, sind im dict-Abschnitt am Ende ergänzt.
@@ -9,9 +9,9 @@ Content.register({
     {
       title: "東京の夜 – Ein Abend in Tokio",
       sentences: [
-        { jp: "私|の|名前|は|ルカ|です|。", de: "Mein Name ist Luca." },
-        { jp: "スイス|の|チューリッヒ|から|来ました|。", de: "Ich komme aus Zürich in der Schweiz." },
-        { jp: "今年|、|三十三歳|に|なりました|。", de: "Dieses Jahr bin ich dreiunddreißig geworden." },
+        { jp: "私|の|名前|は|ニノ|です|。", de: "Mein Name ist Nino." },
+        { jp: "スイス|の|ベルン|から|来ました|。", de: "Ich komme aus Bern in der Schweiz." },
+        { jp: "今年|、|三十四歳|に|なりました|。", de: "Dieses Jahr bin ich vierunddreißig geworden." },
         { jp: "昨日|、|初めて|日本|に|来ました|。", de: "Gestern bin ich zum ersten Mal nach Japan gekommen." },
         { jp: "夜|、|ホテル|の|近く|を|歩きました|。", de: "Am Abend spazierte ich in der Nähe des Hotels herum." },
         { jp: "お腹|が|すいて|いました|。", de: "Ich hatte Hunger." },
@@ -135,12 +135,14 @@ Content.register({
     "や": { ro: "ya", de: "und (unter anderem)", pos: "Partikel", note: "そばやラーメン = Soba, Ramen und so weiter" },
 
     // ---------- Namen ----------
-    "ルカ": { ro: "Ruka", de: "Luca (Vorname)", pos: "Name" },
+    "ニノ": { ro: "Nino", de: "Nino (Vorname)", pos: "Name" },
     "スイス": { de: "die Schweiz", pos: "Name" },
-    "チューリッヒ": { de: "Zürich", pos: "Name" },
+    "ベルン": { de: "Bern", pos: "Name" },
 
     // ---------- Nomen & Pronomen ----------
     "私たち": { r: "わたしたち", base: "わたしたち" },
+    "三十四歳": { r: "さんじゅうよんさい", de: "34 Jahre alt", pos: "Nomen", note: "〜歳 = … Jahre alt" },
+    // früher im Text (Luca, 33): bleibt, damit bestehende Lernkarten gültig sind
     "三十三歳": { r: "さんじゅうさんさい", de: "33 Jahre alt", pos: "Nomen", note: "〜歳 = … Jahre alt" },
     "ホテル": { de: "Hotel", pos: "Nomen" },
     "近く": { r: "ちかく", de: "Nähe", pos: "Nomen", note: "…の近く = in der Nähe von …" },

@@ -16,17 +16,24 @@ const STORY_CATALOG = [
   },
   {
     id: "izakaya", titleJp: "はじめての居酒屋", titleDe: "Das erste Izakaya",
-    description: "Luca, 33, aus Zürich, geht am ersten Abend in Tokio essen: Oshibori, Wasser gratis, Speisekarte nur auf Japanisch, Garnelenallergie, ein Otōshi, das niemand bestellt hat – und Trinkgeld, das niemand will.",
+    description: "Nino, 34, aus Bern, geht am ersten Abend in Tokio essen: Oshibori, Wasser gratis, Speisekarte nur auf Japanisch, Garnelenallergie, ein Otōshi, das niemand bestellt hat – und Trinkgeld, das niemand will.",
     level: "N5", genre: "Alltag · Restaurant", icon: "食", sourceType: "curated", source: "Eigene Geschichte",
     audio: { path: "data/audio/izakaya/", credit: "VOICEVOX:夜語トバリ" },
     art: { src: "data/art/izakaya.jpg", pos: "22% 70%", credit: "Utagawa Hiroshige, „Restaurant Kawachiya in Yanagibashi, Ryōgoku“ aus „Berühmte Restaurants von Edo“, um 1835/40 (Rijksmuseum, CC0)" },
   },
   {
     id: "michi", titleJp: "駅はどこですか", titleDe: "Wo ist der Bahnhof?",
-    description: "Luca will Ken am Bahnhof treffen und verläuft sich. Eine ältere Frau hilft – zum Glück, wenn man „Bitte langsam!“ sagen kann. Viele Sätze für den Alltag.",
+    description: "Nino will Ken am Bahnhof treffen und verläuft sich. Eine ältere Frau hilft – zum Glück, wenn man „Bitte langsam!“ sagen kann. Viele Sätze für den Alltag.",
     level: "N5", genre: "Alltag · Unterwegs", icon: "道", sourceType: "curated", source: "Eigene Geschichte", shadow: true,
     audio: { path: "data/audio/michi/", credit: "VOICEVOX:夜語トバリ" },
     art: { src: "data/art/michi.jpg", pos: "50% 72%", credit: "Utagawa Hiroshige, „Suruga-chō“ aus „Hundert berühmte Ansichten von Edo“, 1856 (Brooklyn Museum, gemeinfrei)" },
+  },
+  {
+    id: "goukaku", titleJp: "合格しました！", titleDe: "Bestanden!",
+    description: "Nino lernt seit einer Woche an einer Uni in Japan Japanisch. Ein schwieriger Test, ein Rat von Yumi, ein günstiges, berühmtes Lokal und ein Fußballspiel mit Ken – mit vielen Wörtern, deren Kanji du schon schreiben kannst.",
+    level: "N5", genre: "Alltag · Studium", icon: "合", sourceType: "curated", source: "Eigene Geschichte", shadow: true,
+    audio: { path: "data/audio/goukaku/", credit: "VOICEVOX:夜語トバリ" },
+    art: { src: "data/art/goukaku.jpg", pos: "72% 60%", credit: "Issunshi Hanasato, „Schätze der Gelehrsamkeit“ (Bungaku bandai no takara), Unterricht in einer Tempelschule (Terakoya), 1844–48 (Tokyo Metropolitan Library, gemeinfrei)" },
   },
   {
     id: "momotaro", titleJp: "ももたろう", titleDe: "Momotarō, der Pfirsichjunge",

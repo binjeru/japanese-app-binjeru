@@ -1,5 +1,5 @@
 // 駅はどこですか – Wo ist der Bahnhof? (eigene Geschichte, N5; Fortsetzung von „はじめての居酒屋“)
-// Luca will am zweiten Tag in Tokio seinen Freund Ken am Bahnhof treffen, verläuft sich, fragt eine ältere Frau
+// Nino will am zweiten Tag in Tokio seinen Freund Ken am Bahnhof treffen, verläuft sich, fragt eine ältere Frau
 // nach dem Weg und landet mit Ken im Café. Viele Sätze, die man im Alltag wirklich braucht (zum Nachsprechen).
 // Wörter, die noch nicht im gemeinsamen Wörterbuch stehen, sind im dict-Abschnitt am Ende ergänzt.
 Content.register({
