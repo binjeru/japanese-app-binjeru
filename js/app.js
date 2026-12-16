@@ -646,7 +646,7 @@ const Deck = (() => {
     // Welche Karten drankommen, bestimmt der Scheduler; die Reihenfolge ist zufällig
     const cards = shuffle(mode === "practice" ? Store.practiceCards() : mode === "extra" ? Store.extraQueue() : mode === "leech" ? Store.leeches() : Store.dueQueue());
     if (!cards.length) { toast(mode === "practice" ? "In Fach 1 ist heute nichts zu üben." : mode === "leech" ? "Gerade gibt es keine Wackelwörter." : "Gerade ist keine Karte fällig."); renderOverview(); return; }
-    S = { mode, queue: cards.map(c => c.id), revealed: false, done: 0, good: 0, again: 0, context: 0, noteEdit: false };
+    S = { mode, queue: cards.map(c => c.id), revealed: false, done: 0, good: 0, again: 0, context: 0, sentence: false, noteEdit: false };
     renderSession(true);
   }
 
@@ -702,8 +702,10 @@ const Deck = (() => {
     const card = Store.db.cards.find(c => c.id === S.queue[0]);
     const vid = card.vocabId, v = DICT[vid];
     const box = Scheduler.boxOf(card);
-    // Furigana in jedem Fach; der Beispielsatz erscheint erst nach dem Aufdecken (keine Gedankenstütze)
+    // Furigana in jedem Fach. Der Beispielsatz erscheint erst auf Wunsch („Satz zeigen“, ohne Übersetzung)
+    // oder nach dem Aufdecken – wer ihn gebraucht hat, bekommt „Im Satz verstanden“ als Vorschlag
     const s = sentenceFor(card);
+    const showSentence = s && (S.revealed || S.sentence);
     el.innerHTML = `
       <div class="session-top">
         <span class="hint on-page"><b>${MODE_LABEL[S.mode]}</b> · ${S.done} erledigt · ${S.queue.length} übrig</span>
@@ -715,26 +717,39 @@ const Deck = (() => {
         ${S.revealed ? `
           <div class="flash-reading"><span class="jp">${v.r}</span> · ${escapeHtml(v.ro || kanaToRomaji(v.r))}</div>
           <div class="flash-meaning">${escapeHtml(v.de)}</div>` : ""}
-        ${S.revealed && s ? `<div class="flash-ex">
-          <p class="jp">${Content.sentenceHtml(s, { highlight: vid, furigana: true, statusOf: Store.look, tabbable: true })}</p>
-          <details class="fold"><summary>Übersetzung</summary><p class="de">${escapeHtml(s.de)}</p></details>
+        ${showSentence ? `<div class="flash-ex">
+          <p class="jp">${Content.sentenceHtml(s, { highlight: vid, furigana: true, statusOf: Store.look, tabbable: S.revealed })}</p>
+          ${S.revealed ? `<details class="fold"><summary>Übersetzung</summary><p class="de">${escapeHtml(s.de)}</p></details>` : ""}
         </div>` : ""}
         ${S.revealed && (Store.isLeech(card) || Store.wordNote(vid) || S.noteEdit) ? leechHelp(card, s) : ""}
         <div class="row center">
           <button class="secondary" data-act="say-word">🔊 Wort</button>
-          ${S.revealed && s ? `<button class="secondary" data-act="say-sentence">▶ Satz</button>${favBtn(s.id, true)}` : ""}
+          ${showSentence ? `<button class="secondary" data-act="say-sentence">▶ Satz</button>` : ""}${S.revealed && s ? favBtn(s.id, true) : ""}
           ${S.revealed && s && Store.gateOpen() ? `<button class="secondary" data-open-story="${s.storyId}" data-pos="${s.flatIndex}">↗ Zur Geschichte</button>` : ""}
         </div>
         ${S.revealed && s ? `<p class="hint center">Aus <span class="jp">${storyTitle(s.storyId)}</span> · Szene ${s.sceneIndex + 1}</p>` : ""}
-        <div class="row center rate-row">
+        <div class="row center ${S.revealed ? "rate-row" : "reveal-row"}">
           ${S.revealed ? `
             <button class="rate bad" data-act="again">Noch nicht <kbd>1</kbd></button>
-            ${canContext(card) ? `<button class="rate ctx" data-act="context" title="Isoliert nicht gewusst, im Satz verstanden: ein Fach zurück (Fach ${box - 1})">↺ Im Satz verstanden <kbd>3</kbd></button>` : ""}
+            ${canContext(card) ? `<button class="rate ctx ${S.sentence ? "suggest" : ""}" data-act="context" title="Isoliert nicht gewusst, im Satz verstanden: ein Fach zurück (Fach ${box - 1})">↺ Im Satz verstanden <kbd>3</kbd></button>` : ""}
             <button class="rate good" data-act="good">Gewusst <kbd>2</kbd></button>`
+            : s && !S.sentence ? `
+              <button class="primary big" data-act="show-sentence">Satz zeigen <kbd>Leertaste</kbd></button>
+              <button class="secondary big" data-act="reveal">Aufdecken <kbd>Enter</kbd></button>`
             : `<button class="primary big" data-act="reveal">Aufdecken <kbd>Leertaste</kbd></button>`}
         </div>
       </div>`;
     if (fresh) Speech.say(v.say || v.r, 0.85); // Aussprache in jedem Fach automatisch
+  }
+
+  // Zwischenschritt: Beispielsatz zeigen (ohne Bedeutung und Übersetzung) und vorlesen
+  function showSentenceStep() {
+    const card = Store.db.cards.find(c => c.id === S.queue[0]);
+    const s = card && sentenceFor(card);
+    if (!s) { S.revealed = true; renderSession(false); return; }
+    S.sentence = true;
+    renderSession(false);
+    Player.playSentence(s.id);
   }
 
   function rate(rating) {
@@ -749,6 +764,7 @@ const Deck = (() => {
       if (rating === "again") S.queue.splice(Math.min(3, S.queue.length), 0, id);
     }
     S.revealed = false;
+    S.sentence = false;
     S.noteEdit = false;
     renderSession(true);
   }
@@ -794,6 +810,7 @@ const Deck = (() => {
       case "note-cancel": S.noteEdit = false; renderSession(false); break;
       case "note-save": if (card) Store.setWordNote(card.vocabId, $("#leech-note").value); S.noteEdit = false; renderSession(false); break;
       case "reveal": S.revealed = true; renderSession(false); break;
+      case "show-sentence": showSentenceStep(); break;
       case "again": rate("again"); break;
       case "good": rate("good"); break;
       case "context": if (card && canContext(card)) rate("context"); break;
@@ -806,7 +823,13 @@ const Deck = (() => {
   function onKey(e) {
     if (!S || !S.queue.length) return;
     if (e.target.tagName === "BUTTON" && (e.key === " " || e.key === "Enter")) return;
-    if (e.key === " " && !S.revealed) { e.preventDefault(); S.revealed = true; renderSession(false); }
+    if (e.key === " " && !S.revealed) {
+      e.preventDefault();
+      const card = Store.db.cards.find(c => c.id === S.queue[0]);
+      if (!S.sentence && sentenceFor(card)) showSentenceStep();
+      else { S.revealed = true; renderSession(false); }
+    }
+    else if (e.key === "Enter" && !S.revealed) { e.preventDefault(); S.revealed = true; renderSession(false); }
     else if (S.revealed && e.key === "1") rate("again");
     else if (S.revealed && e.key === "2") rate("good");
     else if (S.revealed && e.key === "3") { const card = Store.db.cards.find(c => c.id === S.queue[0]); if (card && canContext(card)) rate("context"); }

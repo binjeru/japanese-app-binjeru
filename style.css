@@ -100,6 +100,7 @@ h3 { margin: 0 0 12px; font-size: 1.05rem; }
 button.primary { background: var(--accent); color: #fff; border: 0; padding: 10px 20px; border-radius: 10px; font-weight: 600; }
 button.primary:hover:not(:disabled) { filter: brightness(1.08); }
 button.primary.big { padding: 13px 26px; font-size: 1.05rem; }
+button.secondary.big { padding: 13px 22px; font-size: 1.05rem; }
 .secondary { border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 9px 16px; border-radius: 10px; text-decoration: none; display: inline-block; font-size: .95rem; cursor: pointer; }
 .secondary:hover:not(:disabled) { border-color: var(--accent); }
 .secondary.danger { color: var(--bad); }
@@ -403,7 +404,7 @@ button.box4.open { border-color: var(--accent); box-shadow: 0 0 0 2px var(--acce
 /* vor dem Aufdecken sind die Wörter im Satz nicht antippbar */
 .flash:not(.revealed) .flash-ex .tok { cursor: default; }
 .flash:not(.revealed) .flash-ex .tok:hover { background: none; }
-.rate-row { margin-top: 20px; }
+.rate-row, .reveal-row { margin-top: 20px; }
 
 /* ---------- Kanji (Heisig) ---------- */
 .today-kanji { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; cursor: pointer; color: var(--text); font: inherit; }
