@@ -19,6 +19,7 @@ const Store = (() => {
     kana: {},          // Kana-Übungsstatistik (Quiz)
     kanaWrite: {},     // Kana schreiben: Zeichen → { c: gewusst, w: noch nicht }
     wordNotes: {},     // vocabId → eigene Merkhilfe (vor allem für Wackelwörter)
+    listen: { words: {} }, // Hörkartei (js/listen.js): vocabId → { lvl, dueAt, n, miss, … }
     // Heisig-Kanji: eigene Kartei. frames: Rahmen → { keyword, story }; unlocked: höchster freigeschalteter Rahmen
     heisig: { frames: {}, cards: [], reviews: [], unlocked: 0, activations: {}, newPerDay: 10 },
     prefs: { furi: true, kanji: true, romaji: false, de: false, speed: "1", mode: "read", topics: [] },
@@ -31,6 +32,7 @@ const Store = (() => {
   db = Object.assign(fresh(), db || {});
   db.prefs = Object.assign(fresh().prefs, db.prefs);
   db.heisig = Object.assign(fresh().heisig, db.heisig);
+  db.listen = Object.assign(fresh().listen, db.listen);
   migrateCards();
 
   // Karten der früheren Version (Lernphasen) auf die 5 Fächer abbilden
@@ -321,6 +323,7 @@ const Store = (() => {
     if (!data || data.version !== 1 || !Array.isArray(data.cards)) throw new Error("Keine gültige Sicherung");
     db = Object.assign(fresh(), data);
     db.heisig = Object.assign(fresh().heisig, db.heisig);
+    db.listen = Object.assign(fresh().listen, db.listen);
     migrateCards();
     persist(!keepTime);
   }

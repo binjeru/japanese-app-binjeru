@@ -2,7 +2,7 @@
 // Oberfläche: Navigation und Ansichten (Heute, Bibliothek, Merkliste, Wortschatz-Check, Lernkartei, Profil)
 
 // ---------- Navigation ----------
-const TAB_OF = { player: "library", check: "library", kana: "profile", top: "profile", puzzle: "games", reading: "deck" };
+const TAB_OF = { player: "library", check: "library", kana: "profile", top: "profile", puzzle: "games", reading: "deck", listen: "deck" };
 const RENDER = {};
 let currentView = "today";
 
@@ -575,7 +575,7 @@ const Deck = (() => {
       }).join("")}</div>
       ${openBox ? boxList(openBox, boxes[openBox - 1], now) : ""}
       ${leechPanel(now)}
-      ${readPanel(now)}
+      ${listenPanel()}
       ${Store.db.cards.length ? "" : `<p class="hint on-page">Noch keine Karten. Sammle Wörter in den Geschichten und aktiviere bis zu ${Scheduler.MAX_NEW_PER_DAY} pro Tag aus der Merkliste.</p>`}`;
   }
 
@@ -604,7 +604,25 @@ const Deck = (() => {
       </div>`;
   }
 
-  // Abgeschlossene und gewusste Wörter: Lesecheck (js/reading.js)
+  // Gewusste Wörter (abgeschlossen oder als bekannt markiert): Hörkartei (js/listen.js), ersetzt den Lesecheck.
+  // Beim ersten Mal Geschichten und Top 2000 laden, gewusste Wörter aufnehmen, dann neu zeichnen.
+  let listenLoaded = false;
+  function listenPanel() {
+    if (!Object.keys(Store.db.userVocab).some(v => Store.status(v) === "known")) return "";
+    if (!listenLoaded) {
+      listenLoaded = true;
+      Listen.ready().then(() => { Listen.sync(); if (currentView === "deck" && !S) renderOverview(); });
+    }
+    const { counts: c, ready } = Listen.summary();
+    return `
+      <div class="panel read-panel listen-panel">
+        <div><b>耳 Hörkartei</b> <span class="hint">○ ${c[0]} neu · 🥉 ${c[1]} · 🥈 ${c[2]} · 🥇 ${c[3]}</span>
+          <p class="hint">Gewusste Wörter nur übers Ohr – freiwillig, ohne Pflicht. Dreimal gewusst → Gold.</p></div>
+        <button class="secondary" data-goto="listen">耳 Hörrunde${ready ? ` · ${ready} bereit` : ""}</button>
+      </div>`;
+  }
+
+  // Abgeschlossene und gewusste Wörter: Lesecheck (js/reading.js) – nicht mehr verlinkt, ersetzt durch die Hörkartei
   function readPanel(now) {
     const done = Store.doneCount();
     const known = Object.keys(Store.db.userVocab).filter(Store.readCheckable).length;
@@ -1221,6 +1239,7 @@ RENDER.shadow = () => Shadow.render();
 RENDER.top = () => TopWords.render();
 RENDER.puzzle = () => Puzzle.render();
 RENDER.reading = () => ReadCheck.render();
+RENDER.listen = () => Listen.open();
 RENDER.games = () => Games.render();
 
 // ---------- Tastatur ----------
@@ -1235,6 +1254,7 @@ document.addEventListener("keydown", e => {
   else if (currentView === "shadow") Shadow.onKey(e);
   else if (currentView === "puzzle") Puzzle.onKey(e);
   else if (currentView === "reading") ReadCheck.onKey(e);
+  else if (currentView === "listen") Listen.onKey(e);
   else if (currentView === "games") Games.onKey(e);
 });
 
