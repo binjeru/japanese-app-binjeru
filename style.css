@@ -723,3 +723,12 @@ button.primary, .segmented button.active { border-radius: 6px; }
 .rc-eff { font-size: .8rem; white-space: nowrap; }
 .rc-eff.good { color: var(--good); } .rc-eff.bad { color: var(--bad); } .rc-eff.muted { color: var(--muted); }
 .rc-furi { font-size: .9rem; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
+
+/* Wackelwörter */
+.leech-tag { font-weight: 700; }
+.leech-help { margin: 14px 0 4px; padding: 10px 14px; border: 1px dashed var(--border); border-radius: 10px; text-align: left; }
+.leech-title { margin: 0 0 6px; font-size: .9rem; color: var(--muted); }
+.leech-note { margin: 6px 0; }
+.leech-help textarea { width: 100%; box-sizing: border-box; }
+.leech-more p { margin: 4px 0; }
+.leech-more .de { font-size: .9rem; color: var(--muted); margin-bottom: 10px; }

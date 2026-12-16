@@ -522,7 +522,9 @@ const Check = (() => {
 
 // ---------- Lernkartei ----------
 const Deck = (() => {
-  let S = null; // { mode: "due" | "practice", queue, revealed, done, good, again }
+  let S = null; // { mode: "due" | "extra" | "practice" | "leech", queue, revealed, done, good, again, noteEdit }
+  const counts = () => S.mode === "due" || S.mode === "extra";   // zählt als Abfrage (Fach ändert sich)
+  const MODE_LABEL = { due: "Tagesabfrage", extra: "Zusatzrunde", practice: "Fach 1 üben – zählt nicht", leech: "Wackelwörter üben – zählt nicht" };
   let openBox = 0; // Fach, dessen Wortliste in der Übersicht aufgeklappt ist
   const BOX_HELP = ["", "täglich", "nach 2 Tagen", "nach 5 Tagen", "nach 10 Tagen", "nach 25 Tagen; gewusst → abgeschlossen"];
 
@@ -572,8 +574,34 @@ const Deck = (() => {
           </button>`;
       }).join("")}</div>
       ${openBox ? boxList(openBox, boxes[openBox - 1], now) : ""}
+      ${leechPanel(now)}
       ${readPanel(now)}
       ${Store.db.cards.length ? "" : `<p class="hint on-page">Noch keine Karten. Sammle Wörter in den Geschichten und aktiviere bis zu ${Scheduler.MAX_NEW_PER_DAY} pro Tag aus der Merkliste.</p>`}`;
+  }
+
+  // Wackelwörter: mehrmals zurückgefallene Karten, frei üben (ohne Wirkung auf Fach und Fälligkeit)
+  function leechPanel(now) {
+    const list = Store.leeches();
+    if (!list.length) return "";
+    return `
+      <div class="panel leech-panel">
+        <div class="box-list-head">
+          <h3>Wackelwörter <span class="count">${list.length}</span></h3>
+          <button class="secondary" data-act="start-leech">Üben (zählt nicht)</button>
+        </div>
+        <p class="hint">Schon ${Store.LEECH_LAPSES}× oder öfter zurück in Fach 1 gefallen. Beim Aufdecken zeigt die Abfrage weitere Beispielsätze, und du kannst eine eigene Merkhilfe schreiben.</p>
+        <details class="fold"><summary>Alle anzeigen</summary>
+          <ul class="box-words">${list.map(c => {
+            const v = DICT[c.vocabId] || {};
+            return `
+            <li><button class="box-word" data-vid="${escapeHtml(c.vocabId)}" data-sid="${escapeHtml(c.sentenceId || "")}">
+              <span class="jp">${wordHtml(c.vocabId)}</span>
+              <span class="box-word-de">${escapeHtml(v.de || "")}${Store.wordNote(c.vocabId) ? " ✎" : ""}</span>
+              <span class="box-word-meta"><span class="lapses" title="So oft aus einem höheren Fach zurückgefallen">↺ ${c.lapseCount}</span> Fach ${c.box} · ${fmtDue(c.dueAt, now)}</span>
+            </button></li>`;
+          }).join("")}</ul>
+        </details>
+      </div>`;
   }
 
   // Abgeschlossene und gewusste Wörter: Lesecheck (js/reading.js)
@@ -616,10 +644,29 @@ const Deck = (() => {
   // mode "due": Pflichtabfrage der fälligen Karten · "practice": Fach 1 frei üben (ohne Wirkung)
   function start(mode = "due") {
     // Welche Karten drankommen, bestimmt der Scheduler; die Reihenfolge ist zufällig
-    const cards = shuffle(mode === "practice" ? Store.practiceCards() : mode === "extra" ? Store.extraQueue() : Store.dueQueue());
-    if (!cards.length) { toast(mode === "practice" ? "In Fach 1 ist heute nichts zu üben." : "Gerade ist keine Karte fällig."); renderOverview(); return; }
-    S = { mode, queue: cards.map(c => c.id), revealed: false, done: 0, good: 0, again: 0 };
+    const cards = shuffle(mode === "practice" ? Store.practiceCards() : mode === "extra" ? Store.extraQueue() : mode === "leech" ? Store.leeches() : Store.dueQueue());
+    if (!cards.length) { toast(mode === "practice" ? "In Fach 1 ist heute nichts zu üben." : mode === "leech" ? "Gerade gibt es keine Wackelwörter." : "Gerade ist keine Karte fällig."); renderOverview(); return; }
+    S = { mode, queue: cards.map(c => c.id), revealed: false, done: 0, good: 0, again: 0, noteEdit: false };
     renderSession(true);
+  }
+
+  // Hilfe für Wackelwörter (und Wörter mit Merkhilfe): eigene Merkhilfe, weitere Beispielsätze
+  function leechHelp(card, s) {
+    const vid = card.vocabId, note = Store.wordNote(vid);
+    const leech = Store.isLeech(card);
+    const more = leech ? Content.sentencesWith(vid, 4).filter(x => !s || x.id !== s.id).slice(0, 2) : [];
+    return `
+      <div class="leech-help">
+        ${leech ? `<p class="leech-title"><b>Wackelwort</b> · schon ${card.lapseCount}× zurück in Fach 1</p>` : ""}
+        ${S.noteEdit ? `
+          <textarea id="leech-note" class="text-input" rows="2" placeholder="Eselsbrücke, Bild, ähnlich klingendes Wort …">${escapeHtml(note)}</textarea>
+          <div class="row center"><button class="secondary" data-act="note-cancel">Abbrechen</button><button class="primary" data-act="note-save">Merkhilfe speichern</button></div>`
+        : note ? `<p class="leech-note">✎ ${escapeHtml(note)} <button class="link" data-act="note-edit">ändern</button></p>`
+        : `<button class="link" data-act="note-edit">✎ Eigene Merkhilfe schreiben</button>`}
+        ${more.length ? `<div class="leech-more"><p class="hint">Weitere Beispiele:</p>${more.map(x => `
+          <p class="jp">${Content.sentenceHtml(x, { highlight: vid, furigana: true, statusOf: Store.look, tabbable: true })}</p>
+          <p class="de">${escapeHtml(x.de)}</p>`).join("")}</div>` : ""}
+      </div>`;
   }
 
   function sentenceFor(card) {
@@ -630,12 +677,13 @@ const Deck = (() => {
     const el = $("#deck");
     if (!S.queue.length) {
       const practice = Store.practiceCards().length;
-      const due = S.mode !== "practice";
+      const due = counts();
       const rest = due ? Store.dueTotal() : 0;
       el.innerHTML = `
         <div class="panel center">
-          <h2>お疲れさま！ <small>${S.mode === "extra" ? "Zusatzrunde erledigt" : due ? "Tagesabfrage erledigt" : "Fach 1 geübt"}</small></h2>
+          <h2>お疲れさま！ <small>${{ due: "Tagesabfrage erledigt", extra: "Zusatzrunde erledigt", practice: "Fach 1 geübt", leech: "Wackelwörter geübt" }[S.mode]}</small></h2>
           <p>${due ? `<b>${S.done}</b> Karten abgefragt · ${S.good}× gewusst · ${S.again}× zurück in Fach 1`
+            : S.mode === "leech" ? `${S.done} Durchgänge geübt. Fächer und Fälligkeiten bleiben unverändert.`
             : `${S.done} Durchgänge geübt. Ob die Karten in Fach 2 kommen, entscheidet die Abfrage morgen.`}</p>
           ${S.mode === "due" && Store.gateOpen() ? `<p class="ok-line">Geschichten und neue Wörter sind jetzt freigeschaltet.</p>` : ""}
           ${due && rest && Store.gateOpen() ? `<p class="hint">Noch ${rest} weitere ${rest === 1 ? "Karte ist" : "Karten sind"} fällig – nur wenn du Zeit hast.</p>` : ""}
@@ -655,11 +703,11 @@ const Deck = (() => {
     const s = sentenceFor(card);
     el.innerHTML = `
       <div class="session-top">
-        <span class="hint on-page"><b>${S.mode === "due" ? "Tagesabfrage" : S.mode === "extra" ? "Zusatzrunde" : "Fach 1 üben – zählt nicht"}</b> · ${S.done} erledigt · ${S.queue.length} übrig</span>
-        <button class="link on-page" data-act="end">${S.mode === "practice" ? "Beenden" : "Unterbrechen"}</button>
+        <span class="hint on-page"><b>${MODE_LABEL[S.mode]}</b> · ${S.done} erledigt · ${S.queue.length} übrig</span>
+        <button class="link on-page" data-act="end">${counts() ? "Unterbrechen" : "Beenden"}</button>
       </div>
       <div class="panel flash ${S.revealed ? "revealed" : ""}">
-        <span class="tag box-tag box4-${box}">Fach ${box} · ${Scheduler.BOX_NAMES[box]}</span>
+        <span class="tag box-tag box4-${box}">Fach ${box} · ${Scheduler.BOX_NAMES[box]}${Store.isLeech(card) ? ` · <span class="leech-tag" title="Wackelwort: so oft zurück in Fach 1 gefallen">↺ ${card.lapseCount}×</span>` : ""}</span>
         <div class="flash-word jp">${wordHtml(vid)}</div>
         ${S.revealed ? `
           <div class="flash-reading"><span class="jp">${v.r}</span> · ${escapeHtml(v.ro || kanaToRomaji(v.r))}</div>
@@ -668,6 +716,7 @@ const Deck = (() => {
           <p class="jp">${Content.sentenceHtml(s, { highlight: vid, furigana: true, statusOf: Store.look, tabbable: true })}</p>
           <details class="fold"><summary>Übersetzung</summary><p class="de">${escapeHtml(s.de)}</p></details>
         </div>` : ""}
+        ${S.revealed && (Store.isLeech(card) || Store.wordNote(vid) || S.noteEdit) ? leechHelp(card, s) : ""}
         <div class="row center">
           <button class="secondary" data-act="say-word">🔊 Wort</button>
           ${S.revealed && s ? `<button class="secondary" data-act="say-sentence">▶ Satz</button>${favBtn(s.id, true)}` : ""}
@@ -688,7 +737,7 @@ const Deck = (() => {
     const id = S.queue.shift();
     S.done++;
     rating === "good" ? S.good++ : S.again++;
-    if (S.mode !== "practice") {
+    if (counts()) {
       Store.review(id, rating, { furigana: true, autoAudio: true });
     } else {
       // Üben: nicht gewusste Karten kommen nach ein paar anderen nochmal
@@ -696,6 +745,7 @@ const Deck = (() => {
       if (rating === "again") S.queue.splice(Math.min(3, S.queue.length), 0, id);
     }
     S.revealed = false;
+    S.noteEdit = false;
     renderSession(true);
   }
 
@@ -735,6 +785,10 @@ const Deck = (() => {
       case "start-due": start("due"); break;
       case "start-extra": start("extra"); break;
       case "start-practice": start("practice"); break;
+      case "start-leech": start("leech"); break;
+      case "note-edit": S.noteEdit = true; renderSession(false); $("#leech-note").focus(); break;
+      case "note-cancel": S.noteEdit = false; renderSession(false); break;
+      case "note-save": if (card) Store.setWordNote(card.vocabId, $("#leech-note").value); S.noteEdit = false; renderSession(false); break;
       case "reveal": S.revealed = true; renderSession(false); break;
       case "again": rate("again"); break;
       case "good": rate("good"); break;

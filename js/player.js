@@ -423,6 +423,7 @@ const WordSheet = (() => {
       <div class="ws-meaning">${escapeHtml(w.de)}${learnable ? rankBadge(vid) : ""}</div>
       ${formInfo ? `<div class="ws-info">${formInfo}</div>` : ""}
       ${w.note || (vid !== key && v.note) ? `<div class="ws-info">💡 ${escapeHtml(w.note || v.note)}</div>` : ""}
+      ${Store.wordNote(vid) ? `<div class="ws-info">✎ Meine Merkhilfe: ${escapeHtml(Store.wordNote(vid))}</div>` : ""}
       ${kanjiInfo(vid)}
       ${s ? `<div class="ws-example">
         <p class="jp">${Content.sentenceHtml(s, { highlight: vid })}</p>

@@ -205,6 +205,17 @@ const Content = (() => {
     return m && m.audio ? `${m.audio.path}${s.sceneIndex + 1}-${s.indexInScene + 1}.mp3` : null;
   }
 
+  // Beispielsätze zu einem Wort aus den geladenen Geschichten: zuerst je einer pro Geschichte, dann weitere
+  function sentencesWith(vid, max = 4) {
+    const first = [], rest = [];
+    for (const m of catalog) {
+      const story = storiesById[m.id];
+      if (!story) continue;
+      story.flat.filter(x => x.vocabIds.includes(vid)).forEach((s, i) => (i ? rest : first).push(s));
+    }
+    return [...first, ...rest].slice(0, max);
+  }
+
   // Erster Beispielsatz zu einem Wort aus irgendeiner geladenen Geschichte
   function firstSentenceAny(vid) {
     for (const m of catalog) {
@@ -219,7 +230,7 @@ const Content = (() => {
     get stories() { return catalog.map(m => storiesById[m.id]).filter(Boolean); },
     story: id => storiesById[id] || null, sentence: id => sentences[id] || null,
     vocab, vocabIdOf, display, reading, isLearnable, sayText, globalFreq, rank, byRank,
-    romajiLine, sentenceHtml, storyVocab, coverage, firstSentenceAny, audioUrl,
+    romajiLine, sentenceHtml, storyVocab, coverage, firstSentenceAny, sentencesWith, audioUrl,
     setKanjiMode: on => { kanjiMode = !!on; }, kanjiSurface,
   };
 })();

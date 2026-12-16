@@ -18,6 +18,7 @@ const Store = (() => {
     days: [],         // Tage mit Lernaktivität
     kana: {},          // Kana-Übungsstatistik (Quiz)
     kanaWrite: {},     // Kana schreiben: Zeichen → { c: gewusst, w: noch nicht }
+    wordNotes: {},     // vocabId → eigene Merkhilfe (vor allem für Wackelwörter)
     // Heisig-Kanji: eigene Kartei. frames: Rahmen → { keyword, story }; unlocked: höchster freigeschalteter Rahmen
     heisig: { frames: {}, cards: [], reviews: [], unlocked: 0, activations: {}, newPerDay: 10 },
     prefs: { furi: true, kanji: true, romaji: false, de: false, speed: "1", mode: "read", topics: [] },
@@ -69,6 +70,16 @@ const Store = (() => {
 
   // ---------- Wortstatus ----------
   const cardOf = vid => db.cards.find(c => c.vocabId === vid);
+  // Wackelwörter: Karten, die schon mehrmals aus einem höheren Fach zurück in Fach 1 gefallen sind
+  const LEECH_LAPSES = 3;
+  const isLeech = c => !!c && c.lapseCount >= LEECH_LAPSES;
+  const leeches = () => db.cards.filter(isLeech).sort((a, b) => b.lapseCount - a.lapseCount || a.box - b.box);
+  const wordNote = vid => db.wordNotes[vid] || "";
+  function setWordNote(vid, text) {
+    text = String(text || "").trim();
+    if (text) db.wordNotes[vid] = text; else delete db.wordNotes[vid];
+    persist();
+  }
   const savedOf = vid => db.saved.find(s => s.vocabId === vid);
   function status(vid) {
     if (cardOf(vid)) return "active";
@@ -322,7 +333,7 @@ const Store = (() => {
 
   return {
     get db() { return db; }, persist, onChange, touchDay,
-    status, mastery, look, setKnown, encounter, saveWord, unsave, savedOf, cardOf,
+    status, mastery, look, setKnown, encounter, saveWord, unsave, savedOf, cardOf, LEECH_LAPSES, isLeech, leeches, wordNote, setWordNote,
     activatedToday, lapsesToday, dueQueue, extraQueue, dueTotal, forecast, gateOpen, practiceCards, newAllowance, dayLimit, raiseLimit, activate, review, practice,
     doneCount, READ_INTERVAL, readCheckable, readDueAt, readResult, imported, importKnown,
     isFav, toggleFav, importFavs,
