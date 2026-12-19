@@ -3,8 +3,8 @@
 // Ein Fundstück = Bild (optional) + ein Satz + Übersetzung (optional) + Ton (optional), in Kategorien.
 // Kategorien als Kacheln (Name direkt im Titel bearbeitbar, Titelbild als Link oder Datei). In einer Kategorie
 // alle Fundstücke in der angelegten Reihenfolge, filterbar nach dem Punkt (Prognose ● / ◐ / ○: keine, höchstens 2
-// oder mehr Wörter, die weder bekannt noch in der Lernkartei sind). Ein Fundstück: Satz pur → Tipp: Lesungen der
-// unbekannten Wörter → Auflösung (Übersetzung, Browser-Stimme, Wörter) → Selbsteinschätzung → nächstes der Liste.
+// oder mehr Wörter, die weder bekannt noch in der Lernkartei sind). Ein Fundstück: Satz mit Furigana (abschaltbar)
+// → Auflösung (Übersetzung, Quelle, Originalton oder Browser-Stimme, Wörter) → Selbsteinschätzung → nächstes der Liste.
 //
 // Daten im Lernstand (Store.db.fund, wird wie alles andere abgeglichen und gesichert):
 //   cats:  [{ id, name, addedAt, cover (Bild-Link) | coverMedia (eigenes Bild) }]
@@ -124,22 +124,29 @@ const Fund = (() => {
       mediaUrl(img.dataset.media).then(u => { if (u) img.src = u; else img.closest(".fund-img-wrap")?.classList.add("missing"); });
     }
   }
-  // Vorlesen immer mit der Browserstimme (Satzzeichen wie !!! weglassen, sonst stockt sie)
-  const playItem = item => Speech.say(item.toks.filter(k => !Segmenter.PUNCT.test(k)).join(""), 0.9);
+  // Vorlesen: Originalton aus dem Paket, falls vorhanden, sonst die Browserstimme (Satzzeichen wie !!! weglassen, sonst stockt sie)
+  let player = null;
+  async function playItem(item) {
+    Speech.cancel();
+    if (player) { player.pause(); player = null; }
+    const url = item.audio && await mediaUrl(item.audio);
+    if (url) { player = new Audio(url); player.play().catch(() => {}); return; }
+    Speech.say(item.toks.filter(k => !Segmenter.PUNCT.test(k)).join(""), 0.9);
+  }
 
   // ---------- Darstellung ----------
-  // step 0: ohne Lesungen; ab step 1: Lesungen für Wörter, die noch nicht sitzen
-  function lineHtml(item, step) {
+  // Furigana über allen Kanji – Standard, lässt sich oben ausschalten (prefs.fundFuri = false)
+  const furiOn = () => Store.db.prefs.fundFuri !== false;
+  function lineHtml(item) {
     return item.toks.map((k, ti) => {
       if (isPunct(k)) return `<span class="punct">${escapeHtml(k)}</span>`;
       const v = Content.vocabIdOf(k);
       const learn = v && Content.isLearnable(v);
-      const furi = step >= 1 && Store.mastery(v) !== "known";
+      const furi = furiOn() && DICT[k] && DICT[k].r;
       const cls = ["tok", learn ? `st-${Store.look(v)}` : ""].join(" ");
       return `<span class="${cls}" data-k="${escapeHtml(k)}" data-ti="${ti}">${furi ? furiganaHtml(k, DICT[k].r) : escapeHtml(k)}</span>`;
     }).join("");
   }
-  const needsHint = item => item.toks.some(k => !isPunct(k) && Store.mastery(Content.vocabIdOf(k)) !== "known");
   const STATUS_LABEL = { known: "bekannt", learning: "Lernkartei", saved: "Merkliste", unknown: "neu" };
   function wordList(item) {
     const seen = new Set();
@@ -269,6 +276,7 @@ const Fund = (() => {
       <div class="session-top">
         <button class="link on-page" data-fd="end">← ${escapeHtml(catName(item.cat))}</button>
         <span class="fund-nav">
+          <button class="link on-page fund-furi-toggle" data-fd="furi" title="Lesungen über den Kanji ein- oder ausblenden">${furiOn() ? "ふりがな aus" : "ふりがな an"}</button>
           <button class="icon-btn" data-fd="prev" ${R.idx ? "" : "disabled"} title="Vorheriges">‹</button>
           <span class="hint on-page">${R.idx + 1} / ${R.queue.length}</span>
           <button class="icon-btn" data-fd="next" ${R.idx < R.queue.length - 1 ? "" : "disabled"} title="Nächstes">›</button>
@@ -276,10 +284,11 @@ const Fund = (() => {
       </div>
       <div class="panel fund-card ${revealed ? "revealed" : ""}">
         ${imgHtml(item.img)}
-        <p class="fund-line jp">${lineHtml(item, R.step)}</p>
+        <p class="fund-line jp">${lineHtml(item)}</p>
         <p class="hint center">${progDot(item)} ${openText(item)}${revealed ? "" : " · Wörter antippen zum Nachschlagen"}</p>
         ${revealed ? `
           ${item.de ? `<p class="fund-de">${escapeHtml(item.de)}</p>` : `<p class="hint">Keine Übersetzung hinterlegt – frag Claude, wenn du unsicher bist.</p>`}
+          ${item.src ? `<p class="hint center fund-src">${escapeHtml(item.src)}</p>` : ""}
           ${wordList(item)}
           <div class="row center">
             <button class="secondary" data-fd="play">🔊 Anhören</button>
@@ -292,7 +301,6 @@ const Fund = (() => {
             <button class="rate good" data-fd="rate" data-res="good">Verstanden <kbd>3</kbd></button>
           </div>` : `
           <div class="row center reveal-row">
-            ${R.step === 0 && needsHint(item) ? `<button class="secondary big" data-fd="hint">Tipp: Lesungen <kbd>Leertaste</kbd></button>` : ""}
             <button class="primary big" data-fd="reveal">Auflösen <kbd>Enter</kbd></button>
           </div>`}
       </div>`;
@@ -525,7 +533,7 @@ const Fund = (() => {
       case "end": closeItem(); break;
       case "prev": go(-1); break;
       case "next": go(1); break;
-      case "hint": R.step = 1; render(); break;
+      case "furi": Store.db.prefs.fundFuri = !furiOn(); Store.persist(); render(); break;
       case "reveal": reveal(); break;
       case "play": if (item) playItem(item); break;
       case "claude": if (item) claude(item); break;
@@ -558,8 +566,7 @@ const Fund = (() => {
   function onKey(e) {
     if (!R || R.idx >= R.queue.length || e.target.closest("input, textarea, select")) return;
     if (e.target.tagName === "BUTTON" && (e.key === " " || e.key === "Enter")) return;
-    if (R.step < 2 && e.key === " ") { e.preventDefault(); if (R.step === 0 && needsHint(F().items.find(i => i.id === R.queue[R.idx]))) { R.step = 1; render(); } else reveal(); }
-    else if (R.step < 2 && e.key === "Enter") { e.preventDefault(); reveal(); }
+    if (R.step < 2 && (e.key === " " || e.key === "Enter")) { e.preventDefault(); reveal(); }
     else if (R.step >= 2 && e.key === "1") rate("bad");
     else if (R.step >= 2 && e.key === "2") rate("part");
     else if (R.step >= 2 && e.key === "3") rate("good");
