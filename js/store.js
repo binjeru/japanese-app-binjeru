@@ -8,7 +8,7 @@ const Store = (() => {
   const fresh = () => ({
     version: 1,
     userVocab: {},     // vocabId → { known, firstSeenAt, lastSeenAt, encounterCount, checkedAt?, done? }
-    saved: [],         // SavedWord: { id, vocabId, sentenceId, savedAt, source: "manual" | "check" }
+    saved: [],         // SavedWord: { id, vocabId, sentenceId, savedAt, source: "manual" | "check", fund?: { cat, id } }
     cards: [],         // Flashcard (siehe Scheduler.newCard)
     reviews: [],       // ReviewLog
     progress: {},      // storyId → { position, lastPlayedAt, listenCount, completedCount }
@@ -20,6 +20,9 @@ const Store = (() => {
     kanaWrite: {},     // Kana schreiben: Zeichen → { c: gewusst, w: noch nicht }
     wordNotes: {},     // vocabId → eigene Merkhilfe (vor allem für Wackelwörter)
     listen: { words: {} }, // Hörkartei (js/listen.js): vocabId → { lvl, dueAt, n, miss, … }
+    // Fundstücke (js/fund.js): Kategorien, Sätze mit Wortzerlegung und Fortschritt, Wörterbuch der Sätze.
+    // Bilder und Ton liegen nicht hier, sondern als Dateien fundstuecke/<id>.json (und im Browser in IndexedDB).
+    fund: { cats: [], items: [], dict: {} },
     // Heisig-Kanji: eigene Kartei. frames: Rahmen → { keyword, story }; unlocked: höchster freigeschalteter Rahmen
     heisig: { frames: {}, cards: [], reviews: [], unlocked: 0, activations: {}, newPerDay: 10 },
     prefs: { furi: true, kanji: true, romaji: false, de: false, speed: "1", mode: "read", topics: [] },
@@ -33,6 +36,7 @@ const Store = (() => {
   db.prefs = Object.assign(fresh().prefs, db.prefs);
   db.heisig = Object.assign(fresh().heisig, db.heisig);
   db.listen = Object.assign(fresh().listen, db.listen);
+  db.fund = Object.assign(fresh().fund, db.fund);
   migrateCards();
 
   // Karten der früheren Version (Lernphasen) auf die 5 Fächer abbilden
@@ -123,9 +127,10 @@ const Store = (() => {
   }
 
   // ---------- Merkliste ----------
-  function saveWord(vid, sentenceId, source, doPersist = true) {
+  // extra: z. B. { fund: { cat, id } } für Wörter aus einem Fundstück (Herkunft in der Merkliste)
+  function saveWord(vid, sentenceId, source, doPersist = true, extra = null) {
     if (cardOf(vid) || savedOf(vid)) return false; // keine Duplikate
-    db.saved.push({ id: `w-${vid}`, vocabId: vid, sentenceId, savedAt: Date.now(), source });
+    db.saved.push({ id: `w-${vid}`, vocabId: vid, sentenceId, savedAt: Date.now(), source, ...(extra || {}) });
     if (doPersist) persist();
     return true;
   }
@@ -160,7 +165,9 @@ const Store = (() => {
     for (const vid of vids) {
       if (n >= allowed || cardOf(vid)) continue;
       const s = savedOf(vid);
-      db.cards.push(Scheduler.newCard(vid, s ? s.sentenceId : null, now));
+      const card = Scheduler.newCard(vid, s ? s.sentenceId : null, now);
+      if (s && s.fund) card.fund = s.fund;   // Beispielsatz aus einem Fundstück
+      db.cards.push(card);
       db.saved = db.saved.filter(x => x.vocabId !== vid);
       db.activations[Scheduler.dayKey(now)] = activatedToday(now) + 1;
       n++;
@@ -324,6 +331,7 @@ const Store = (() => {
     db = Object.assign(fresh(), data);
     db.heisig = Object.assign(fresh().heisig, db.heisig);
     db.listen = Object.assign(fresh().listen, db.listen);
+    db.fund = Object.assign(fresh().fund, db.fund);
     migrateCards();
     persist(!keepTime);
   }

@@ -8,7 +8,7 @@ const APP_DIR = join(import.meta.dir, "..");
 const MAX_BODY = 25 * 1024 * 1024;
 const SEGMENT = /^[A-Za-z0-9._-]+$/;
 // Nur die Dateien, die die App schreibt (öffentlicher Server: kein beliebiger Speicher)
-const ALLOWED = /^(lernstand\.json|kanji-vorschlaege\.json|geschichten\/[a-z0-9-]+\.json)$/;
+const ALLOWED = /^(lernstand\.json|kanji-vorschlaege\.json|(geschichten|fundstuecke)\/[a-z0-9-]+\.json)$/;
 const QUOTA = 50 * 1024 * 1024;   // Bytes pro Konto
 const USERNAME = /^[a-zA-Z0-9_.-]{3,32}$/;
 const DAY = 86400_000;

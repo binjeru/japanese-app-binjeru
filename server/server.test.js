@@ -60,6 +60,8 @@ test("register → me → Dateien hin und zurück", async () => {
   expect(await (await c.call("/api/files?dir=geschichten")).json())
     .toEqual([{ name: "a.json", path: "geschichten/a.json", type: "file", sha: sha2 }]);
   expect((await (await c.call("/api/files")).json()).map((e) => e.path)).toEqual(["lernstand.json", "geschichten"]);
+  // Bilder und Ton der Fundstücke liegen im eigenen Ordner
+  expect((await c.put("fundstuecke/op-k1-panel-1.json", "{}", null)).status).toBe(200);
 
   const del = (sha) => c.call("/api/files/geschichten/a.json", { method: "DELETE", body: { sha } });
   expect((await del(sha)).status).toBe(409);

@@ -2,7 +2,7 @@
 // Oberfläche: Navigation und Ansichten (Heute, Bibliothek, Merkliste, Wortschatz-Check, Lernkartei, Profil)
 
 // ---------- Navigation ----------
-const TAB_OF = { player: "library", check: "library", kana: "profile", top: "profile", puzzle: "games", reading: "deck", listen: "deck" };
+const TAB_OF = { player: "library", check: "library", kana: "profile", top: "profile", reading: "deck", listen: "deck" };
 const RENDER = {};
 let currentView = "today";
 
@@ -26,6 +26,8 @@ document.addEventListener("click", e => {
   const go = e.target.closest("[data-goto]");
   if (go) { showView(go.dataset.goto); return; }
   if (e.target.closest("[data-goto-session]")) { showView("deck"); Deck.start("due"); return; }
+  const fi = e.target.closest("[data-fund-item]");
+  if (fi) { e.preventDefault(); Fund.showItem(fi.dataset.fundItem); showView("fund"); return; }
   const open = e.target.closest("[data-open-story]");
   if (open) Player.open(open.dataset.openStory, open.dataset.pos != null ? Number(open.dataset.pos) : undefined);
 });
@@ -277,14 +279,16 @@ RENDER.saved = () => {
 
   const item = it => {
     const vid = it.vocabId;
-    const s = Content.sentence(it.sentenceId) || Content.firstSentenceAny(vid);
+    const fo = Fund.origin(it.fund, vid);
+    const s = fo ? null : Content.sentence(it.sentenceId) || Content.firstSentenceAny(vid);
     return `
         <li class="saved-item ${selected.has(vid) ? "selected" : ""}">
           <label class="saved-check"><input type="checkbox" data-vid="${escapeHtml(vid)}" ${selected.has(vid) ? "checked" : ""}></label>
           <div class="saved-body">
             <div><span class="saved-word jp">${wordHtml(vid)}</span> <span class="saved-de">${escapeHtml(DICT[vid].de)}</span>${rankBadge(vid)}${kanjiBadge(vid)}</div>
             ${s ? `<div class="saved-ex jp">${Content.sentenceHtml(s, { highlight: vid })}</div><div class="saved-ex-de">${escapeHtml(s.de)}</div>` : ""}
-            <div class="meta">${s ? `<a href="#" data-open-story="${s.storyId}" data-pos="${s.flatIndex}">${storyTitle(s.storyId)} · Szene ${s.sceneIndex + 1}</a> · ` : ""}${it.source === "check" ? "Wortschatz-Check" : "markiert"}</div>
+            ${fo && fo.html ? `<div class="saved-ex jp">${fo.html}</div>${fo.de ? `<div class="saved-ex-de">${escapeHtml(fo.de)}</div>` : ""}` : ""}
+            <div class="meta">${fo ? `<a href="#" data-fund-item="${escapeHtml(it.fund.id)}">${escapeHtml(fo.catName)} · Fundstück</a> · ` : ""}${s ? `<a href="#" data-open-story="${s.storyId}" data-pos="${s.flatIndex}">${storyTitle(s.storyId)} · Szene ${s.sceneIndex + 1}</a> · ` : ""}${it.source === "check" ? "Wortschatz-Check" : "markiert"}</div>
           </div>
           <div class="saved-tools">
             <button class="icon-btn" data-say="${escapeHtml(vid)}" title="Anhören">🔊</button>
@@ -299,7 +303,7 @@ RENDER.saved = () => {
     body = groups.map(g => `
       <div class="saved-group">
         <div class="saved-group-head">
-          <h3>${g.id ? `<span class="jp">${escapeHtml(g.titleJp)}</span> <small>${escapeHtml(g.titleDe)}</small>` : "Ohne Geschichte"} <span class="count">${g.items.length}</span></h3>
+          <h3>${g.fund ? `${escapeHtml(g.titleDe)} <small>Fundstücke</small>` : g.id ? `<span class="jp">${escapeHtml(g.titleJp)}</span> <small>${escapeHtml(g.titleDe)}</small>` : "Ohne Geschichte"} <span class="count">${g.items.length}</span></h3>
           ${allowance ? `<button class="link" data-act="suggest-story" data-story="${escapeHtml(g.id)}">Diese auswählen</button>` : ""}
         </div>
         <ul class="saved-list">${g.items.map(item).join("")}</ul>
@@ -339,12 +343,17 @@ function savedByStory(list) {
   const groups = new Map();
   for (const it of list) {
     const s = Content.sentence(it.sentenceId) || Content.firstSentenceAny(it.vocabId);
-    const id = s ? s.storyId : (it.sentenceId ? it.sentenceId.split("/")[0] : "");
+    // Wörter aus Fundstücken stehen unter ihrer Kategorie (z. B. One Piece)
+    const id = it.fund ? `fund:${it.fund.cat}` : s ? s.storyId : (it.sentenceId ? it.sentenceId.split("/")[0] : "");
     if (!groups.has(id)) groups.set(id, []);
     groups.get(id).push(it);
   }
-  const order = id => { const i = Content.catalog.findIndex(m => m.id === id); return i < 0 ? Infinity : i; };
+  const order = id => {
+    if (id.startsWith("fund:")) return 1e6 + Fund.catOrder(id.slice(5));
+    const i = Content.catalog.findIndex(m => m.id === id); return i < 0 ? Infinity : i;
+  };
   return [...groups.entries()].sort((a, b) => order(a[0]) - order(b[0])).map(([id, items]) => {
+    if (id.startsWith("fund:")) return { id, fund: true, titleJp: "", titleDe: Fund.catName(id.slice(5)), items };
     const m = Content.catalog.find(x => x.id === id) || {};
     return { id, titleJp: m.titleJp || id, titleDe: m.titleDe || "", items };
   });
@@ -690,9 +699,11 @@ const Deck = (() => {
   // „Im Satz verstanden“: nur in der echten Abfrage und ab Fach 2 (in Fach 1 ändert es nichts)
   const canContext = card => counts() && card.box > 1;
 
+  // Beispielsatz: aus dem Fundstück, aus dem das Wort stammt, sonst aus den Geschichten
   function sentenceFor(card) {
-    return Content.sentence(card.sentenceId) || Content.firstSentenceAny(card.vocabId);
+    return (card.fund && Fund.sentence(card.fund.id)) || Content.sentence(card.sentenceId) || Content.firstSentenceAny(card.vocabId);
   }
+  const playSentence = s => s.fund ? Speech.say(s.text, 0.9) : Player.playSentence(s.id);
 
   function renderSession(fresh) {
     const el = $("#deck");
@@ -737,15 +748,16 @@ const Deck = (() => {
           <div class="flash-meaning">${escapeHtml(v.de)}</div>` : ""}
         ${showSentence ? `<div class="flash-ex">
           <p class="jp">${Content.sentenceHtml(s, { highlight: vid, furigana: true, statusOf: Store.look, tabbable: S.revealed })}</p>
-          ${S.revealed ? `<details class="fold"><summary>Übersetzung</summary><p class="de">${escapeHtml(s.de)}</p></details>` : ""}
+          ${S.revealed && s.de ? `<details class="fold"><summary>Übersetzung</summary><p class="de">${escapeHtml(s.de)}</p></details>` : ""}
         </div>` : ""}
         ${S.revealed && (Store.isLeech(card) || Store.wordNote(vid) || S.noteEdit) ? leechHelp(card, s) : ""}
         <div class="row center">
           <button class="secondary" data-act="say-word">🔊 Wort</button>
-          ${showSentence ? `<button class="secondary" data-act="say-sentence">▶ Satz</button>` : ""}${S.revealed && s ? favBtn(s.id, true) : ""}
-          ${S.revealed && s && Store.gateOpen() ? `<button class="secondary" data-open-story="${s.storyId}" data-pos="${s.flatIndex}">↗ Zur Geschichte</button>` : ""}
+          ${showSentence ? `<button class="secondary" data-act="say-sentence">▶ Satz</button>` : ""}${S.revealed && s && !s.fund ? favBtn(s.id, true) : ""}
+          ${S.revealed && s && s.fund ? `<button class="secondary" data-fund-item="${escapeHtml(s.fund.id)}">↗ Zum Fundstück</button>` : ""}
+          ${S.revealed && s && !s.fund && Store.gateOpen() ? `<button class="secondary" data-open-story="${s.storyId}" data-pos="${s.flatIndex}">↗ Zur Geschichte</button>` : ""}
         </div>
-        ${S.revealed && s ? `<p class="hint center">Aus <span class="jp">${storyTitle(s.storyId)}</span> · Szene ${s.sceneIndex + 1}</p>` : ""}
+        ${S.revealed && s ? `<p class="hint center">${s.fund ? `Aus ${escapeHtml(Fund.catName(s.fund.cat))} · Fundstück` : `Aus <span class="jp">${storyTitle(s.storyId)}</span> · Szene ${s.sceneIndex + 1}`}</p>` : ""}
         <div class="row center ${S.revealed ? "rate-row" : "reveal-row"}">
           ${S.revealed ? `
             <button class="rate bad" data-act="again">Noch nicht <kbd>1</kbd></button>
@@ -767,7 +779,7 @@ const Deck = (() => {
     if (!s) { S.revealed = true; renderSession(false); return; }
     S.sentence = true;
     renderSession(false);
-    Player.playSentence(s.id);
+    playSentence(s);
   }
 
   function rate(rating) {
@@ -833,7 +845,7 @@ const Deck = (() => {
       case "good": rate("good"); break;
       case "context": if (card && canContext(card)) rate("context"); break;
       case "say-word": if (card) Speech.say(DICT[card.vocabId].say || DICT[card.vocabId].r, 0.85); break;
-      case "say-sentence": if (card) Player.playSentence(sentenceFor(card).id); break;
+      case "say-sentence": if (card) playSentence(sentenceFor(card)); break;
       case "end": case "close": S = null; renderOverview(); break;
     }
   });
@@ -1237,10 +1249,9 @@ RENDER.kana = () => KanaPractice.refresh();
 RENDER.kanji = () => KanjiView.render();
 RENDER.shadow = () => Shadow.render();
 RENDER.top = () => TopWords.render();
-RENDER.puzzle = () => Puzzle.render();
 RENDER.reading = () => ReadCheck.render();
 RENDER.listen = () => Listen.open();
-RENDER.games = () => Games.render();
+RENDER.fund = () => Fund.open();
 
 // ---------- Tastatur ----------
 document.addEventListener("keydown", e => {
@@ -1252,10 +1263,9 @@ document.addEventListener("keydown", e => {
   else if (currentView === "kana") KanaPractice.onKey(e);
   else if (currentView === "kanji") KanjiView.onKey(e);
   else if (currentView === "shadow") Shadow.onKey(e);
-  else if (currentView === "puzzle") Puzzle.onKey(e);
   else if (currentView === "reading") ReadCheck.onKey(e);
   else if (currentView === "listen") Listen.onKey(e);
-  else if (currentView === "games") Games.onKey(e);
+  else if (currentView === "fund") Fund.onKey(e);
 });
 
 // ---------- Start ----------

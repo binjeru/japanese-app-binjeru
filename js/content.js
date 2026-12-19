@@ -15,7 +15,7 @@ const Content = (() => {
   const isLearnable = id => !NOT_LEARNABLE.has(DICT[id].pos);
   const sayText = key => DICT[key].say || DICT[key].r;
   // Häufigkeitsrang im Japanischen (null = nicht in der Liste)
-  const rank = id => (typeof FREQ_RANK !== "undefined" && FREQ_RANK[id]) || null;
+  const rank = id => (typeof FREQ_RANK !== "undefined" && FREQ_RANK[id]) || (DICT[id] && DICT[id].rank) || null;
   const byRank = (a, b) => (rank(a) || Infinity) - (rank(b) || Infinity);
 
   const catalog = STORY_CATALOG;
@@ -226,7 +226,7 @@ const Content = (() => {
   }
 
   return {
-    catalog, meta, register, load, ensure, loadAll, storyIdOf, addOwn, removeOwn,
+    catalog, meta, register, load, ensure, loadAll, storyIdOf, addOwn, removeOwn, addDict,
     get stories() { return catalog.map(m => storiesById[m.id]).filter(Boolean); },
     story: id => storiesById[id] || null, sentence: id => sentences[id] || null,
     vocab, vocabIdOf, display, reading, isLearnable, sayText, globalFreq, rank, byRank,

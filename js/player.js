@@ -369,10 +369,11 @@ const Player = (() => {
 const WordSheet = (() => {
   const sheet = $("#word-sheet");
   const backdrop = $("#sheet-backdrop");
-  let cur = null; // { key, vid, sentenceId }
+  let cur = null; // { key, vid, sentenceId, origin }
 
-  function open(key, sentenceId) {
-    cur = { key, vid: Content.vocabIdOf(key), sentenceId };
+  // origin: Zusatz für die Merkliste, z. B. { fund: { cat, id } } aus den Fundstücken
+  function open(key, sentenceId, origin = null) {
+    cur = { key, vid: Content.vocabIdOf(key), sentenceId, origin };
     render();
     sheet.classList.add("open");
     backdrop.classList.add("open");
@@ -440,13 +441,13 @@ const WordSheet = (() => {
   sheet.addEventListener("click", e => {
     const b = e.target.closest("[data-ws]");
     if (!b || !cur) return;
-    const { key, vid, sentenceId } = cur;
+    const { key, vid, sentenceId, origin } = cur;
     switch (b.dataset.ws) {
       case "close": close(); return;
       case "say": Speech.say(Content.sayText(key), 0.85); return;
       case "sentence": Player.playSentence(sentenceId); return;
       case "save":
-        Store.saveWord(vid, sentenceId, "manual");
+        Store.saveWord(vid, sentenceId, "manual", true, origin);
         toast(`„${Content.display(vid)}“ ist in der Merkliste`);
         break;
       case "unsave": Store.unsave(vid); break;

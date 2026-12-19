@@ -46,3 +46,17 @@ $fheader = @"
 "@
 [IO.File]::WriteAllText((Join-Path $root "data\frequency.js"), "$fheader`nconst FREQ_RANK = {`n$fbody`n};`n", (New-Object Text.UTF8Encoding $false))
 "frequency.js: {0} Wörterbuch-Wörter mit Platz (Rangliste insgesamt {1} Plätze)" -f $freq.Count, $places
+
+# ---------- rangliste.js: die ganze Rangliste für Wörter, die erst in der App dazukommen (Fundstücke) ----------
+# Wird nur geladen, wenn man ein Fundstück anlegt; „alt“-Zuordnungen sind mit negativem Platz markiert
+# (gelten nicht für Grammatikwörter, siehe oben)
+$rbody = ($placeOf.GetEnumerator() | Sort-Object Value, Key | ForEach-Object {
+  '"{0}":{1}' -f $_.Key, $(if ($viaAlt.ContainsKey($_.Key)) { - $_.Value } else { $_.Value }) }) -join ","
+$rheader = @"
+// Ganze Häufigkeitsrangliste (Schreibweise → Platz, negativ = nur über eine Nebenschreibweise zugeordnet) –
+// automatisch erzeugt mit tools/build-frequency.ps1 aus tools/rangliste.tsv, nicht von Hand bearbeiten.
+// Quelle: Leeds Internet Corpus (Serge Sharoff, University of Leeds), Liste von https://github.com/hingston/japanese,
+// CC BY 2.5; ausgefiltert und zugeordnet mit JMdict, © EDRDG, CC BY-SA 4.0. Gebraucht von js/segmenter.js.
+"@
+[IO.File]::WriteAllText((Join-Path $root "data\rangliste.js"), "$rheader`nconst RANGLISTE = {$rbody};`n", (New-Object Text.UTF8Encoding $false))
+"rangliste.js: {0} Schreibweisen" -f $placeOf.Count
