@@ -8,7 +8,7 @@
 //
 // Daten im Lernstand (Store.db.fund, wird wie alles andere abgeglichen und gesichert):
 //   cats:  [{ id, name, addedAt, cover (Bild-Link) | coverMedia (eigenes Bild) }]
-//   items: [{ id, cat, toks: [Schlüssel …], de, img, audio, src, addedAt, n, last, res }]   res: "good" | "part" | "bad"
+//   items: [{ id, cat, toks: [Schlüssel …], de, img, audio, src, ord, addedAt, n, last, res }]   ord: Platz im Paket   res: "good" | "part" | "bad"
 //   dict:  { Schlüssel: Wörterbucheintrag } – Wörter der Fundstücke, die nicht im Wörterbuch der Geschichten stehen
 // Bilder und Ton: je Datei fundstuecke/<medienId>.json = { type, data (base64) } über Sync.files (Server bzw.
 // privates Daten-Repo), im Browser in IndexedDB. Ohne Anmeldung bleibt alles nur in diesem Browser.
@@ -65,7 +65,9 @@ const Fund = (() => {
   const dot = p => `<span class="fund-prog ${p}" title="Prognose: ${PROG[p].label}" aria-label="${PROG[p].label}"></span>`;
   const progDot = item => dot(prognosis(item));
   const openText = item => { const n = openWords(item).length; return n ? `${n} ${n === 1 ? "neues Wort" : "neue Wörter"}` : "alle Wörter bekannt"; };
-  const itemsOf = catId => F().items.filter(i => i.cat === catId);
+  // Reihenfolge: Platz im Paket (ord, z. B. Kartennummer), eigene Fundstücke danach in der Reihenfolge des Anlegens
+  const itemsOf = catId => F().items.filter(i => i.cat === catId)
+    .sort((a, b) => (a.ord ?? Infinity) - (b.ord ?? Infinity) || (a.addedAt || 0) - (b.addedAt || 0));
   const catName = id => (F().cats.find(c => c.id === id) || {}).name || "–";
   const text = item => item.toks.join("");
 
@@ -451,7 +453,8 @@ const Fund = (() => {
     for (const [k, e] of Object.entries(pack.dict || {})) if (!F().dict[k] && !DICT[k]) F().dict[k] = e;
     let n = 0;
     for (const it of pack.items || []) {
-      if (F().items.some(x => x.id === it.id)) continue;
+      const have = F().items.find(x => x.id === it.id);
+      if (have) { if (have.ord == null && it.ord != null) have.ord = it.ord; continue; }
       F().items.push({ ...it, addedAt: Date.now() });
       n++;
     }
