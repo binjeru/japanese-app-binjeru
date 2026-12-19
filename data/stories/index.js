@@ -36,6 +36,13 @@ const STORY_CATALOG = [
     art: { src: "data/art/goukaku.jpg", pos: "72% 60%", credit: "Issunshi Hanasato, „Schätze der Gelehrsamkeit“ (Bungaku bandai no takara), Unterricht in einer Tempelschule (Terakoya), 1844–48 (Tokyo Metropolitan Library, gemeinfrei)" },
   },
   {
+    id: "fuyunomura", titleJp: "冬の村で", titleDe: "Im Dorf, im Winter",
+    description: "Yumi nimmt Nino übers Wochenende zu ihren Großeltern aufs Land mit. Regen, Kühe, die Geschichten des Großvaters, Fisch und Mond – und ein Wunsch fürs neue Jahr. Wieder mit vielen Wörtern, deren Kanji du schon schreiben kannst.",
+    level: "N5", genre: "Alltag · Reise", icon: "冬", sourceType: "curated", source: "Eigene Geschichte", shadow: true,
+    audio: { path: "data/audio/fuyunomura/", credit: "VOICEVOX:夜語トバリ" },
+    art: { src: "data/art/fuyunomura.jpg", pos: "50% 62%", credit: "Utagawa Hiroshige, „Fujikawa, ein Bergdorf im Schnee“ aus „Berühmte Ansichten der 53 Stationen“, 1855 (Rijksmuseum, gemeinfrei)" },
+  },
+  {
     id: "momotaro", titleJp: "ももたろう", titleDe: "Momotarō, der Pfirsichjunge",
     description: "Das berühmteste Märchen Japans: Ein Junge, geboren aus einem Pfirsich, zieht mit Hund, Affe und Fasan zur Dämoneninsel.",
     level: "N5", genre: "Märchen", icon: "桃", sourceType: "curated", source: "Eigene Nacherzählung des japanischen Volksmärchens (gemeinfrei)",
