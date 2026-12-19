@@ -457,7 +457,12 @@ const Fund = (() => {
     let pack;
     try { pack = JSON.parse(await file.text()); } catch { toast("Datei ist kein Fundstück-Paket"); return; }
     if (!pack || pack.type !== "binjeru-fundstuecke") { toast("Datei ist kein Fundstück-Paket"); return; }
-    for (const c of pack.cats || []) if (!F().cats.some(x => x.id === c.id)) F().cats.push({ id: c.id, name: c.name, addedAt: Date.now() });
+    for (const c of pack.cats || []) {
+      const cover = c.cover ? { cover: c.cover } : c.coverMedia ? { coverMedia: c.coverMedia } : {};
+      const have = F().cats.find(x => x.id === c.id);
+      if (!have) F().cats.push({ id: c.id, name: c.name, addedAt: Date.now(), ...cover });
+      else if (!have.cover && !have.coverMedia) Object.assign(have, cover);   // Titelbild nur ergänzen, nie ersetzen
+    }
     for (const [k, e] of Object.entries(pack.dict || {})) if (!F().dict[k] && !DICT[k]) F().dict[k] = e;
     let n = 0;
     for (const it of pack.items || []) {
