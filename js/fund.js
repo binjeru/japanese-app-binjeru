@@ -3,7 +3,8 @@
 // Ein Fundstück = Bild (optional) + ein Satz + Übersetzung (optional) + Ton (optional), in Kategorien.
 // Kategorien als Kacheln (Name direkt im Titel bearbeitbar, Titelbild als Link oder Datei). In einer Kategorie
 // alle Fundstücke in der angelegten Reihenfolge, filterbar nach dem Punkt (Prognose ● / ◐ / ○: keine, höchstens 2
-// oder mehr Wörter, die weder bekannt noch in der Lernkartei sind). Ein Fundstück: Satz mit Furigana (abschaltbar)
+// oder mehr Wörter, die weder bekannt noch in der Lernkartei sind) und nach Lernpotenzial (ein neues Wort aus den
+// Top 2000 bzw. ein neues Wort, dessen Kanji alle schon bei Heisig gelernt sind). Ein Fundstück: Satz mit Furigana (abschaltbar)
 // → Auflösung (Übersetzung, Quelle, Originalton oder Browser-Stimme, Wörter) → Selbsteinschätzung → nächstes der Liste.
 //
 // Daten im Lernstand (Store.db.fund, wird wie alles andere abgeglichen und gesichert):
@@ -198,16 +199,47 @@ const Fund = (() => {
     hydrate();
   }
 
-  // Filter der Kategorie nach dem Punkt (Prognose); Reihenfolge immer wie angelegt
+  // Lernpotenzial: neue Wörter aus den Top 2000 (data/top2000.js, beim Öffnen nachgeladen) bzw. mit lauter
+  // Kanji, die bei Heisig schon gelernt sind (mindestens Fach 1)
+  let TOP = null;                           // Schreibweise → Nummer in den Top 2000
+  function loadTop() {
+    if (TOP || typeof TopWords === "undefined") return;
+    TopWords.load().then(ws => {
+      TOP = {};
+      for (const t of ws) if (!TOP[t.w]) TOP[t.w] = t.n;
+      if (view.name === "cat") render();
+    }).catch(() => {});
+  }
+  const topNo = v => (TOP && (TOP[Content.display(v)] || TOP[v])) || null;
+  const kanjiKnown = v => typeof Heisig !== "undefined" && Heisig.wordState(Content.display(v)).state === "all";
+  const POT = {
+    all: { label: "Alle" },
+    top: { label: "⭐ Top 2000", hint: "Sätze mit einem neuen Wort aus den 2000 häufigsten Wörtern", tag: v => `⭐ Nr. ${topNo(v)}` },
+    kanji: { label: "漢 Kanji bekannt", hint: "Sätze mit einem neuen Wort, dessen Kanji du alle schon kennst", tag: () => "漢" },
+  };
+  const potWords = (item, p) => openWords(item).filter(v => (p === "top" ? topNo(v) : kanjiKnown(v)));
+  const potOf = () => (POT[Store.db.prefs.fundPot] ? Store.db.prefs.fundPot : "all");
+  const potOk = (i, p = potOf()) => p === "all" || potWords(i, p).length > 0;
+
+  // Filter der Kategorie nach dem Punkt (Prognose) und nach Lernpotenzial, kombinierbar; Reihenfolge immer wie angelegt
   const FILTERS = { all: "Alle", green: "Bekannt", half: "Teilweise", red: "Noch nicht" };
   const filterOf = () => (FILTERS[Store.db.prefs.fundFilter] ? Store.db.prefs.fundFilter : "all");
-  const filtered = id => itemsOf(id).filter(i => filterOf() === "all" || prognosis(i) === filterOf());
+  const progOk = (i, f = filterOf()) => f === "all" || prognosis(i) === f;
+  const filtered = id => itemsOf(id).filter(i => progOk(i) && potOk(i));
+  // Unter dem Satz: mit Lernpotenzial-Filter die passenden Wörter, sonst die Anzahl neuer Wörter
+  function rowHint(i) {
+    const p = potOf();
+    if (p === "all") return openText(i);
+    const n = openWords(i).length, hits = potWords(i, p);
+    return `neu: ${hits.map(v => `<b>${escapeHtml(Content.display(v))}</b> ${POT[p].tag(v)}`).join(", ")}${n > hits.length ? ` · +${n - hits.length} ${n - hits.length === 1 ? "weiteres neues Wort" : "weitere neue Wörter"}` : ""}`;
+  }
 
   function renderCat(id) {
     const c = F().cats.find(x => x.id === id);
     if (!c) { view = { name: "home" }; return renderHome(); }
-    const all = itemsOf(id), items = filtered(id), f = filterOf();
-    const count = k => (k === "all" ? all.length : all.filter(i => prognosis(i) === k).length);
+    const all = itemsOf(id), items = filtered(id), f = filterOf(), p = potOf();
+    const count = k => all.filter(i => potOk(i) && progOk(i, k)).length;
+    const potCount = k => all.filter(i => progOk(i) && potOk(i, k)).length;
     root.innerHTML = `
       <div class="row"><button class="link" data-fd="home">← Fundstücke</button></div>
       <div class="fund-cat-header">
@@ -230,12 +262,15 @@ const Fund = (() => {
         <p class="hint">Rechtsklick bzw. lange auf ein Bild drücken → „Bildadresse kopieren“. Links werden nur angezeigt, nicht kopiert.</p>
       </div>` : ""}
       ${all.length ? `<div class="segmented small fund-filter">${Object.entries(FILTERS).map(([k, t]) =>
-        `<button data-fd="filter" data-v="${k}" class="${f === k ? "active" : ""}">${k === "all" ? "" : dot(k) + " "}${t} (${count(k)})</button>`).join("")}</div>` : ""}
+        `<button data-fd="filter" data-v="${k}" class="${f === k ? "active" : ""}">${k === "all" ? "" : dot(k) + " "}${t} (${count(k)})</button>`).join("")}</div>
+      <div class="segmented small fund-filter fund-pot" aria-label="Lernpotenzial">${Object.entries(POT).map(([k, o]) =>
+        `<button data-fd="pot" data-v="${k}" class="${p === k ? "active" : ""}"${o.hint ? ` title="${o.hint}"` : ""}>${o.label}${k === "top" && !TOP ? "" : ` (${potCount(k)})`}</button>`).join("")}</div>
+      ${POT[p].hint ? `<p class="hint fund-pot-hint">${POT[p].hint}.</p>` : ""}` : ""}
       ${items.length ? `<div class="fund-list">${items.map(i => `
         <button class="fund-row" data-fd="one" data-id="${i.id}">
           ${i.img ? `<img class="fund-thumb" data-media="${i.img}" alt="">` : `<span class="fund-thumb empty">文</span>`}
           <span class="fund-row-text"><span class="jp">${escapeHtml(text(i))}</span>
-          <span class="hint">${openText(i)}${i.res ? ` · ${resTag(i)}` : ""}</span></span>
+          <span class="hint">${rowHint(i)}${i.res ? ` · ${resTag(i)}` : ""}</span></span>
           ${progDot(i)}</button>`).join("")}</div>`
         : `<p class="hint">${all.length ? "In diesem Filter ist gerade nichts." : "Noch leer."}</p>`}
       <div class="row center">
@@ -535,6 +570,7 @@ const Fund = (() => {
       }
       case "cover-del": { const c = F().cats.find(x => x.id === view.id); if (c) setCover(c); break; }
       case "filter": Store.db.prefs.fundFilter = b.dataset.v; Store.persist(); render(); break;
+      case "pot": Store.db.prefs.fundPot = b.dataset.v; Store.persist(); render(); break;
       case "del-cat":
         if (confirm("Leere Kategorie löschen?")) { F().cats = F().cats.filter(c => c.id !== b.dataset.cat); Store.persist(); view = { name: "home" }; render(); }
         break;
@@ -594,6 +630,7 @@ const Fund = (() => {
       kIndexCache = null;
     }
     pushMedia();
+    loadTop();
     render();
   }
   // Nach einer Änderung in den Wortdetails (Merkliste, bekannt) die Markierungen auffrischen

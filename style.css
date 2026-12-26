@@ -487,6 +487,8 @@ button.box4.open { border-color: var(--accent); box-shadow: 0 0 0 2px var(--acce
 .fund-cover-edit input[type=url] { display: block; width: 100%; margin-top: 6px; font: inherit; font-weight: 400; color: var(--text);
   background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
 .fund-filter { display: flex; flex-wrap: wrap; margin-bottom: 12px; }
+.fund-filter.fund-pot { margin-top: -4px; }
+.fund-pot-hint { margin: -6px 0 12px; }
 .fund-nav { display: flex; align-items: center; gap: 4px; }
 .fund-nav .icon-btn { font-size: 1.5rem; line-height: 1; }
 .fund-prog { display: inline-block; width: .8em; height: .8em; border-radius: 50%; border: 2px solid var(--good); vertical-align: -.05em; box-sizing: border-box; }
