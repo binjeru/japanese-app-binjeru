@@ -29,7 +29,8 @@ const Player = (() => {
   function openLoaded(story, position) {
     const storyId = story.id;
     pause();
-    let idx = position != null ? position : Store.progress(storyId).position;
+    // Geschichten beginnen immer von vorne (ausser beim Sprung zu einem bestimmten Satz)
+    let idx = position != null ? position : 0;
     if (!(idx >= 0 && idx < story.flat.length)) idx = 0;
     P = { story, idx, scene: -1, playing: false, ended: false, run: 0, started: false, peek: false };
     renderShell();

@@ -114,23 +114,20 @@ RENDER.today = () => {
   const allowance = gate ? Store.newAllowance(now) : 0;
   const practiceN = Store.practiceCards(now).length;
   const kanjiDue = Heisig.dueQueue(now).length;
+  const kanjiPracticeN = Heisig.practiceCards(now).length;
   const tomorrow = Store.forecast(now)[0], kanjiTomorrow = Heisig.forecast(now)[0];
   const savedN = Store.db.saved.length;
-  const started = prog.position > 0;
-  const recent = [
-    ...Store.db.saved.map(s => ({ vid: s.vocabId, t: s.savedAt, label: "Merkliste" })),
-    ...Store.db.cards.map(c => ({ vid: c.vocabId, t: c.lastReviewedAt || c.activatedAt, label: `Fach ${Scheduler.boxOf(c)}` })),
-  ].sort((a, b) => b.t - a.t).slice(0, 8).filter(r => DICT[r.vid]);
-  // Wörter aus noch nicht geladenen Geschichten: Geschichten laden und neu zeichnen
-  if (recent.length < 8 && Content.stories.length < Content.catalog.length) Content.loadAll().then(() => currentView === "today" && RENDER.today());
 
   let next;
   if (!gate) next = `
     <p><b>Zuerst die Tagesabfrage:</b> ${due} ${due === 1 ? "Karte ist" : "Karten sind"} fällig. Danach sind Geschichten und neue Wörter freigeschaltet.</p>
     <button class="primary big" data-act="session">Tagesabfrage starten · ${due}</button>`;
-  else if (savedN && allowance) next = `<p class="ok-line">✓ Tagesabfrage erledigt</p><button class="primary big" data-goto="saved">Neue Karten aus der Merkliste wählen</button>`;
   else next = `<p class="ok-line">✓ Tagesabfrage erledigt</p><p class="hint">Hör einfach weiter – die Geschichte ist das Wichtigste.</p>`;
-  if (practiceN) next += `<p class="hint">Fach 1 kannst du heute noch beliebig üben (${practiceN} ${practiceN === 1 ? "Karte" : "Karten"}). <button class="link" data-act="practice">Jetzt üben</button></p>`;
+  // Üben (zählt nicht): Fach 1 der Lernkartei und Fach 1 der Kanji
+  if (practiceN || kanjiPracticeN) next += `<div class="row center today-practice">
+    ${practiceN ? `<button class="secondary" data-act="practice">Fach 1 üben · ${practiceN}</button>` : ""}
+    ${kanjiPracticeN ? `<button class="secondary" data-act="kanji-practice">漢 Kanji üben · ${kanjiPracticeN}</button>` : ""}
+  </div><p class="hint">Üben zählt nicht und verschiebt nichts.</p>`;
 
   $("#today").innerHTML = `
     <div class="panel today-next">${next}</div>
@@ -139,10 +136,9 @@ RENDER.today = () => {
       <div class="story-hero-body">
         <span class="kicker">Aktuelle Geschichte</span> ${levelBadge(story.level)}
         <h2><span class="jp">${story.titleJp}</span> <small>${escapeHtml(story.titleDe)}</small></h2>
-        <div class="progress"><div class="progress-bar" style="width:${(prog.position / story.flat.length) * 100}%"></div></div>
-        <p class="hint">${started ? `Satz ${prog.position + 1} von ${story.flat.length}` : "Noch nicht begonnen"} · ${prog.listenCount}× gehört</p>
+        <p class="hint">${prog.listenCount ? `${prog.listenCount}× gehört` : "Noch nicht gehört"}</p>
         <div class="row">
-          ${gate ? `<button class="primary" data-open-story="${story.id}">▶ ${started ? "Weiterhören" : "Anhören"}</button>`
+          ${gate ? `<button class="primary" data-open-story="${story.id}">▶ Anhören</button>`
             : `<button class="primary" disabled>🔒 Nach der Tagesabfrage</button>`}
           <button class="secondary" data-goto="library">Andere Geschichte</button>
         </div>
@@ -159,8 +155,7 @@ RENDER.today = () => {
       <span><b>Kanji nach Heisig</b> · Rahmen ${Heisig.unlocked} von ${Heisig.TOTAL}${kanjiDue ? ` · <b>${kanjiDue}</b> fällig` : ""} · morgen ${kanjiTomorrow}</span>
       <span class="hint">→</span>
     </button>
-    ${recent.length ? `<div class="panel"><h3>Zuletzt gelernt & gesammelt</h3><div class="chips">${recent.map(r =>
-      `<span class="chip"><span class="jp">${wordHtml(r.vid)}</span> ${escapeHtml(DICT[r.vid].de)} <small>${r.label}</small></span>`).join("")}</div></div>` : ""}`;
+  `;
 };
 document.addEventListener("click", e => {
   const b = e.target.closest("#lib-tab button");
@@ -169,6 +164,7 @@ document.addEventListener("click", e => {
 $("#today").addEventListener("click", e => {
   if (e.target.closest('[data-act="session"]')) { showView("deck"); Deck.start("due"); }
   if (e.target.closest('[data-act="practice"]')) { showView("deck"); Deck.start("practice"); }
+  if (e.target.closest('[data-act="kanji-practice"]')) { KanjiView.practice(); showView("kanji"); }
 });
 
 // ---------- Bibliothek ----------
@@ -221,7 +217,6 @@ RENDER.library = () => {
             <span class="coverage-bar"><span style="width:${cov.pct}%"></span></span>
             Du kennst ${cov.pct} % der Wörter</span>
             ${open ? `<span class="meta cov-open">Noch offen: ${open}</span>` : ""}` : `<span class="meta">wird geladen …</span>`}
-          ${s && p.position > 0 ? `<div class="progress"><div class="progress-bar" style="width:${(p.position / s.flat.length) * 100}%"></div></div>` : ""}
         </div>
       </button>`;
   }).join("");
@@ -583,8 +578,8 @@ const Deck = (() => {
           </button>`;
       }).join("")}</div>
       ${openBox ? boxList(openBox, boxes[openBox - 1], now) : ""}
-      ${leechPanel(now)}
       ${listenPanel()}
+      ${leechPanel(now)}
       ${Store.db.cards.length ? "" : `<p class="hint on-page">Noch keine Karten. Sammle Wörter in den Geschichten und aktiviere bis zu ${Scheduler.MAX_NEW_PER_DAY} pro Tag aus der Merkliste.</p>`}`;
   }
 
@@ -593,12 +588,11 @@ const Deck = (() => {
     const list = Store.leeches();
     if (!list.length) return "";
     return `
-      <div class="panel leech-panel">
-        <div class="box-list-head">
-          <h3>Wackelwörter <span class="count">${list.length}</span></h3>
-          <button class="secondary" data-act="start-leech">Üben (zählt nicht)</button>
+      <div class="panel leech-panel compact">
+        <div class="leech-row" title="Schon ${Store.LEECH_LAPSES}× oder öfter zurück in Fach 1 gefallen. Beim Aufdecken zeigt die Abfrage weitere Beispielsätze und eine eigene Merkhilfe.">
+          <span><b>↺ Wackelwörter</b> <span class="count">${list.length}</span></span>
+          <button class="link" data-act="start-leech">Üben (zählt nicht)</button>
         </div>
-        <p class="hint">Schon ${Store.LEECH_LAPSES}× oder öfter zurück in Fach 1 gefallen. Beim Aufdecken zeigt die Abfrage weitere Beispielsätze, und du kannst eine eigene Merkhilfe schreiben.</p>
         <details class="fold"><summary>Alle anzeigen</summary>
           <ul class="box-words">${list.map(c => {
             const v = DICT[c.vocabId] || {};

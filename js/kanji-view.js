@@ -347,5 +347,5 @@ const KanjiView = (() => {
   }
 
   // Beim Öffnen des Tabs: abgeschlossene Abfrage → Übersicht
-  return { render: () => { if (K.mode === "review" && !(K.queue && K.queue.length)) K.mode = "overview"; render(); }, onKey };
+  return { practice: () => startReview("practice"), render: () => { if (K.mode === "review" && !(K.queue && K.queue.length)) K.mode = "overview"; render(); }, onKey };
 })();
