@@ -530,7 +530,6 @@ const Deck = (() => {
   const counts = () => S.mode === "due" || S.mode === "extra";   // zählt als Abfrage (Fach ändert sich)
   const MODE_LABEL = { due: "Tagesabfrage", extra: "Zusatzrunde", practice: "Fach 1 üben – zählt nicht", leech: "Wackelwörter üben – zählt nicht" };
   let openBox = 0; // Fach, dessen Wortliste in der Übersicht aufgeklappt ist
-  const BOX_HELP = ["", "täglich", "nach 2 Tagen", "nach 5 Tagen", "nach 10 Tagen", "nach 25 Tagen; gewusst → abgeschlossen"];
 
   // Knopf für die freiwillige Zusatzrunde (nur wenn die Tagesgrenze erreicht ist und noch Karten fällig sind)
   function extraBtn(cls = "secondary") {
@@ -565,18 +564,7 @@ const Deck = (() => {
           ${!due.length && Store.db.saved.length && allowance ? `<button class="secondary" data-goto="saved">＋ Neue Karten aus der Merkliste (${allowance} frei)</button>` : ""}        </div>
       </div>
       ${Store.db.cards.length ? forecastHtml(Store.forecast(now), due.length, now) : ""}
-      <div class="boxes4 boxes5">${boxes.map((cards, i) => {
-        const b = i + 1;
-        const dueN = cards.filter(c => Scheduler.isDue(c, now)).length;
-        return `
-          <button class="box4 box4-${b} ${openBox === b ? "open" : ""}" data-box="${b}" aria-expanded="${openBox === b}" title="Wörter in Fach ${b} anzeigen">
-            <div class="box4-head"><b>Fach ${b}</b><span>${Scheduler.BOX_NAMES[b]}</span></div>
-            <div class="box4-count">${cards.length}</div>
-            <div class="box4-due">${dueN ? `${dueN} fällig` : "&nbsp;"}</div>
-            <div class="box4-help">${BOX_HELP[b]}</div>
-            <div class="box4-words">${cards.slice(0, 10).map(c => `<span class="jp">${escapeHtml(Content.display(c.vocabId))}</span>`).join(" ")}${cards.length > 10 ? ` +${cards.length - 10}` : ""}</div>
-          </button>`;
-      }).join("")}</div>
+      ${Kasten.html({ counts: boxes.map(c => c.length), due: boxes.map(c => c.filter(x => Scheduler.isDue(x, now)).length), names: [1, 2, 3, 4, 5].map(b => Scheduler.BOX_NAMES[b]), open: openBox, clickable: true, label: "Wörter" })}
       ${openBox ? boxList(openBox, boxes[openBox - 1], now) : ""}
       ${listenPanel()}
       ${leechPanel(now)}

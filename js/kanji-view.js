@@ -74,9 +74,7 @@ const KanjiView = (() => {
           : `<p class="hint center">${cards.length ? "✓ Tagesabfrage erledigt." : "Noch keine Kanji in der Kartei."}${nextDue && !Heisig.dueTotal(now) ? ` Nächste Abfrage ${fmtNext(nextDue.dueAt)}.` : ""}${Heisig.dueTotal(now) ? ` Noch ${Heisig.dueTotal(now)} weitere fällig – sie kommen morgen dran, oder du holst sie jetzt auf.` : ""}${next && !allowance && cards.length ? " Für heute sind genug neue Rahmen dazugekommen." : ""}</p>`}
       </div>
       ${cards.length ? forecastHtml(Heisig.forecast(now), due, now) : ""}
-      <div class="boxes4 boxes5 compact">${boxes.map((n, i) => `
-        <div class="box4 box4-${i + 1}"><div class="box4-head"><b>Fach ${i + 1}</b><span>${Scheduler.BOX_NAMES[i + 1]}</span></div><div class="box4-count">${n}</div></div>`).join("")}
-      </div>
+      ${Kasten.html({ counts: boxes, due: [1, 2, 3, 4, 5].map(b => cards.filter(c => c.box === b && Scheduler.isDue(c, now)).length), names: [1, 2, 3, 4, 5].map(b => Scheduler.BOX_NAMES[b]) })}
       <div class="panel">
         <h3>Alle Rahmen</h3>
         <div class="block-tabs">${Array.from({ length: blocks }, (_, b) =>

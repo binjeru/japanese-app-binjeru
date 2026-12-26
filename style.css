@@ -353,6 +353,30 @@ button.rate.ctx { color: var(--muted); } button.rate.ctx:hover { background: var
 .deck-head { text-align: center; }
 .deck-head p { margin: 0 0 12px; }
 .deck-head .secondary { margin-top: 10px; }
+/* Karteikasten als Bild (js/kasten.js): flach von der Seite, Fächer nach Kartenzahl */
+.kasten { margin: 0 0 16px; }
+.kasten-svg { display: block; width: 100%; max-width: 760px; margin: 0 auto; }
+.kasten-inner { fill: #2b2620; }
+.kasten-wall { fill: #433a31; stroke: #5a4c3c; stroke-width: 1; }
+.kasten-paper { fill: #f3ecdf; }
+.kasten-due { fill: #f0a090; }
+.kasten-edge { stroke: #c8b89c; stroke-width: .6; }
+.kasten-num { fill: #e9dcc6; font-size: 15px; font-family: inherit; }
+.kasten-tab { stroke-width: 1; }
+.kasten-tabnum { fill: var(--text); font-size: 18px; font-weight: 700; font-family: inherit; }
+.kasten.clickable [data-box] { cursor: pointer; }
+.kasten-fach.open .kasten-paper { fill: #fffaf0; }
+.kasten-leg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; max-width: 760px; margin: 8px auto 0; }
+.kasten-chip { font: inherit; color: var(--text); text-align: left; border: 1px solid transparent; border-radius: 10px; padding: 6px 9px; display: flex; flex-direction: column; gap: 1px; font-size: .8rem; line-height: 1.3; }
+.kasten-chip b { font-size: 1rem; }
+.kasten-chip-1 { background: var(--b1); } .kasten-chip-2 { background: var(--b2); } .kasten-chip-3 { background: var(--b3); } .kasten-chip-4 { background: var(--b4); } .kasten-chip-5 { background: var(--b5); }
+.kasten-name { overflow-wrap: anywhere; hyphens: auto; }
+.kasten-chip-due { color: var(--bad); font-weight: 600; }
+.kasten-chip .hint { font-size: inherit; }
+button.kasten-chip { cursor: pointer; }
+button.kasten-chip:hover { transform: translateY(-1px); }
+.kasten-chip.open { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+@media (max-width: 560px) { .kasten-leg { gap: 4px; } .kasten-name { display: none; } .kasten-chip { padding: 5px 6px; font-size: .7rem; } .kasten-chip b { font-size: .9rem; } }
 .boxes4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .box4 { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); border-top: 6px solid var(--b1); display: flex; flex-direction: column; gap: 2px; }
 .box4-2 { border-top-color: var(--b2); } .box4-3 { border-top-color: var(--b3); } .box4-4 { border-top-color: var(--b4); } .box4-5 { border-top-color: var(--b5); }
