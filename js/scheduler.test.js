@@ -67,12 +67,14 @@ test("Nicht gewusst in Fach 2–5: zurück in Fach 1 (do or die), morgen wieder 
   }
 });
 
-test("Im Satz verstanden: ein Fach zurück mit dessen Abstand, kein Rückfall", () => {
+test("Im Satz verstanden / Kanji ein Fach zurück: ein Fach zurück mit dessen Abstand, kein Rückfall", () => {
   const c = card(4, at(10, 4));
   const { card: c2, log } = S.review(c, "context", T0, S.WORD_INTERVALS);
   eq(c2.box, 3); eq(c2.dueAt, S.inDays(T0, 5)); eq(c2.lapseCount, 0); eq(S.isLapse(log), false);
   const { card: c3 } = S.review(card(2, at(10, 4)), "context", T0, S.WORD_INTERVALS);
   eq(c3.box, 1); eq(c3.dueAt, S.inDays(T0, 1));
+  const { card: k2, log: kl } = S.review(card(4, at(10, 4)), "context", T0);
+  eq(k2.box, 3, "Kanji: ein Fach zurück"); eq(k2.dueAt, S.inDays(T0, 5)); eq(k2.lapseCount, 0); eq(S.isLapse(kl), false);
 });
 
 test("Nicht gewusst in Fach 1: bleibt in Fach 1, kein Rückfall", () => {

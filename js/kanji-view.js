@@ -172,7 +172,7 @@ const KanjiView = (() => {
     // Welche Kanji drankommen, bestimmt der Scheduler; die Reihenfolge ist zufällig
     const cards = shuffle(reviewMode === "practice" ? Heisig.practiceCards() : reviewMode === "extra" ? Heisig.extraQueue() : Heisig.dueQueue());
     if (!cards.length) { toast(reviewMode === "practice" ? "In Fach 1 ist heute nichts zu üben." : "Gerade ist kein Kanji fällig."); return; }
-    show("review", { reviewMode, queue: cards.map(c => c.id), revealed: false, storyOpen: false, drawn: [], check: null, done: 0, good: 0, again: 0 });
+    show("review", { reviewMode, queue: cards.map(c => c.id), revealed: false, storyOpen: false, drawn: [], check: null, done: 0, good: 0, again: 0, back: 0 });
   }
 
   function renderReview() {
@@ -183,7 +183,7 @@ const KanjiView = (() => {
       root.innerHTML = `
         <div class="panel center">
           <h2>お疲れさま！ <small>${K.reviewMode === "extra" ? "Zusatzrunde erledigt" : due ? "Tagesabfrage erledigt" : "Fach 1 geübt"}</small></h2>
-          <p>${due ? `<b>${K.done}</b> Kanji abgefragt · ${K.good}× gewusst · ${K.again}× zurück in Fach 1`
+          <p>${due ? `<b>${K.done}</b> Kanji abgefragt · ${K.good}× gewusst${K.back ? ` · ${K.back}× ein Fach zurück` : ""} · ${K.again}× zurück in Fach 1`
             : `${K.done} Durchgänge geübt. Ob die Rahmen in Fach 2 kommen, entscheidet die Abfrage morgen.`}</p>
           ${due && rest && Heisig.gateOpen() ? `<p class="hint">Noch ${rest} weitere Kanji fällig – nur wenn du Zeit hast.</p>` : ""}
           <div class="row center">
@@ -224,6 +224,7 @@ const KanjiView = (() => {
         <div class="row center rate-row">
           ${K.revealed ? `
             <button class="rate bad ${K.check && K.check.verdict === "again" ? "suggest" : ""}" data-k="again">Noch nicht <kbd>1</kbd></button>
+            ${canBack(card) ? `<button class="rate ctx" data-k="back" title="Elemente gewusst, aber verschoben oder an der falschen Stelle: ein Fach zurück (Fach ${box - 1}), zählt nicht als Rückfall">↺ Ein Fach zurück <kbd>3</kbd></button>` : ""}
             <button class="rate good ${K.check && K.check.verdict === "good" ? "suggest" : ""}" data-k="good">Gewusst <kbd>2</kbd></button>`
             : `<button class="primary big" data-k="reveal" id="k-reveal">${K.drawn.length ? "Prüfen & aufdecken" : "Aufdecken"} <kbd>Leertaste</kbd></button>`}
         </div>
@@ -254,10 +255,13 @@ const KanjiView = (() => {
     renderReview();
   }
 
+  // „Ein Fach zurück“ (Bewertung "context"): nur in der echten Abfrage und ab Fach 2
+  const canBack = card => K.reviewMode !== "practice" && Scheduler.boxOf(card) > 1;
+
   function rate(rating) {
     const id = K.queue.shift();
     K.done++;
-    rating === "good" ? K.good++ : K.again++;
+    rating === "good" ? K.good++ : rating === "context" ? K.back++ : K.again++;
     if (K.reviewMode !== "practice") Heisig.review(id, rating);
     else {
       Heisig.practice(id, rating);
@@ -322,6 +326,7 @@ const KanjiView = (() => {
       case "clear": if (K.pad) K.pad.clear(); break;
       case "again": rate("again"); break;
       case "good": rate("good"); break;
+      case "back": { const c = Store.db.heisig.cards.find(x => x.id === K.queue[0]); if (c && canBack(c)) rate("context"); break; }
       case "edit": { const n = Store.db.heisig.cards.find(c => c.id === K.queue[0]).frame; show("detail", { frame: n, back: "review" }); break; }
       case "save": Heisig.saveEntry(K.frame, $("#k-keyword", root).value, $("#k-story", root).value); toast("Gespeichert"); show(K.back || "overview"); break;
       case "until": {
@@ -342,6 +347,7 @@ const KanjiView = (() => {
     if (e.key === " " && !K.revealed) { e.preventDefault(); reveal(); }
     else if (K.revealed && e.key === "1") rate("again");
     else if (K.revealed && e.key === "2") rate("good");
+    else if (K.revealed && e.key === "3") { const c = Store.db.heisig.cards.find(x => x.id === K.queue[0]); if (c && canBack(c)) rate("context"); }
   }
 
   // Beim Öffnen des Tabs: abgeschlossene Abfrage → Übersicht
