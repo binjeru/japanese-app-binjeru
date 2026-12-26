@@ -225,7 +225,13 @@ const Fund = (() => {
   const FILTERS = { all: "Alle", green: "Bekannt", half: "Teilweise", red: "Noch nicht" };
   const filterOf = () => (FILTERS[Store.db.prefs.fundFilter] ? Store.db.prefs.fundFilter : "all");
   const progOk = (i, f = filterOf()) => f === "all" || prognosis(i) === f;
-  const filtered = id => itemsOf(id).filter(i => progOk(i) && potOk(i));
+  // Kapitel (oder Folge, Band …) aus der Quellenangabe, z. B. „One Piece, Kapitel 2“ → „Kapitel 2“
+  const PART_RE = /(Kapitel|Folge|Episode|Band|Teil|Akt)\s*\d+/;
+  const partOf = i => (i.src || "").match(PART_RE)?.[0] || "";
+  const partsIn = id => [...new Set(itemsOf(id).map(partOf))];
+  const partSel = id => { const v = (Store.db.prefs.fundPart || {})[id], ps = partsIn(id); return ps.length > 1 && ps.includes(v) ? v : "all"; };
+  const partOk = (i, s = partSel(i.cat)) => s === "all" || partOf(i) === s;
+  const filtered = id => itemsOf(id).filter(i => progOk(i) && potOk(i) && partOk(i));
   // Unter dem Satz: mit Lernpotenzial-Filter die passenden Wörter, sonst die Anzahl neuer Wörter
   function rowHint(i) {
     const p = potOf();
@@ -238,8 +244,10 @@ const Fund = (() => {
     const c = F().cats.find(x => x.id === id);
     if (!c) { view = { name: "home" }; return renderHome(); }
     const all = itemsOf(id), items = filtered(id), f = filterOf(), p = potOf();
-    const count = k => all.filter(i => potOk(i) && progOk(i, k)).length;
-    const potCount = k => all.filter(i => progOk(i) && potOk(i, k)).length;
+    const count = k => all.filter(i => partOk(i) && potOk(i) && progOk(i, k)).length;
+    const potCount = k => all.filter(i => partOk(i) && progOk(i) && potOk(i, k)).length;
+    const parts = partsIn(id), ps = partSel(id);
+    const partCount = k => all.filter(i => progOk(i) && potOk(i) && partOk(i, k)).length;
     root.innerHTML = `
       <div class="row"><button class="link" data-fd="home">← Fundstücke</button></div>
       <div class="fund-cat-header">
@@ -261,6 +269,8 @@ const Fund = (() => {
         </div>
         <p class="hint">Rechtsklick bzw. lange auf ein Bild drücken → „Bildadresse kopieren“. Links werden nur angezeigt, nicht kopiert.</p>
       </div>` : ""}
+      ${parts.length > 1 ? `<div class="segmented small fund-filter fund-part" aria-label="Kapitel">${["all", ...parts].map(k =>
+        `<button data-fd="part" data-v="${escapeHtml(k)}" class="${ps === k ? "active" : ""}">${k === "all" ? "Alle" : escapeHtml(k || "Ohne Kapitel")} (${partCount(k)})</button>`).join("")}</div>` : ""}
       ${all.length ? `<div class="segmented small fund-filter">${Object.entries(FILTERS).map(([k, t]) =>
         `<button data-fd="filter" data-v="${k}" class="${f === k ? "active" : ""}">${k === "all" ? "" : dot(k) + " "}${t} (${count(k)})</button>`).join("")}</div>
       <div class="segmented small fund-filter fund-pot" aria-label="Lernpotenzial">${Object.entries(POT).map(([k, o]) =>
@@ -571,6 +581,7 @@ const Fund = (() => {
       case "cover-del": { const c = F().cats.find(x => x.id === view.id); if (c) setCover(c); break; }
       case "filter": Store.db.prefs.fundFilter = b.dataset.v; Store.persist(); render(); break;
       case "pot": Store.db.prefs.fundPot = b.dataset.v; Store.persist(); render(); break;
+      case "part": Store.db.prefs.fundPart = { ...(Store.db.prefs.fundPart || {}), [view.id]: b.dataset.v }; Store.persist(); render(); break;
       case "del-cat":
         if (confirm("Leere Kategorie löschen?")) { F().cats = F().cats.filter(c => c.id !== b.dataset.cat); Store.persist(); view = { name: "home" }; render(); }
         break;
