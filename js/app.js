@@ -564,7 +564,7 @@ const Deck = (() => {
           ${!due.length && Store.db.saved.length && allowance ? `<button class="secondary" data-goto="saved">＋ Neue Karten aus der Merkliste (${allowance} frei)</button>` : ""}        </div>
       </div>
       ${Store.db.cards.length ? forecastHtml(Store.forecast(now), due.length, now) : ""}
-      ${Kasten.html({ counts: boxes.map(c => c.length), due: boxes.map(c => c.filter(x => Scheduler.isDue(x, now)).length), names: [1, 2, 3, 4, 5].map(b => Scheduler.BOX_NAMES[b]), open: openBox, clickable: true, label: "Wörter" })}
+      ${Kasten.html({ counts: boxes.map(c => c.length), due: boxes.map(c => c.filter(x => Scheduler.isDue(x, now)).length), names: [1, 2, 3, 4, 5].map(b => Scheduler.BOX_NAMES[b]), open: openBox, intervals: Scheduler.WORD_INTERVALS, last: "gewusst → abgeschlossen", clickable: true, label: "Wörter" })}
       ${openBox ? boxList(openBox, boxes[openBox - 1], now) : ""}
       ${listenPanel()}
       ${leechPanel(now)}
