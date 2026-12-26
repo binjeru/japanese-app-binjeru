@@ -280,14 +280,16 @@ test("Abgeschlossen: nur eine in Fach 5 gewusste Karte, nicht gewusst oder tiefe
   for (const box of [1, 2, 3, 4]) eq(S.isRetiring(card(box), "good"), false, `Fach ${box}`);
 });
 
-test("Hörkartei: Neu → Bronze (7 Tage) → Silber (30 Tage) → Gold; Noch nicht nie unter Bronze", () => {
-  let e = { lvl: 0, dueAt: 0, n: 0, miss: 0 };
-  let x = Listen.step(e, false, T0); eq(x.lvl, 0, "Neu bleibt Neu"); eq(x.dueAt, S.inDays(T0, 1));
-  e = Listen.step(e, true, T0); eq(e.lvl, 1); eq(e.dueAt, S.inDays(T0, 7));
-  x = Listen.step(e, false, T0); eq(x.lvl, 1, "Bronze bleibt Bronze"); eq(x.miss, 1);
-  e = Listen.step(e, true, T0); eq(e.lvl, 2); eq(e.dueAt, S.inDays(T0, 30));
-  x = Listen.step(e, false, T0); eq(x.lvl, 1, "Silber → Bronze");
-  e = Listen.step(e, true, T0); eq(e.lvl, Listen.GOLD); eq(e.goldAt, T0); eq(e.dueAt, null); eq(e.n, 3);
+test("Stufenkartei: Speicher → Lesen → Hören (2 Tage) → Sagen (3) → Bestätigen (7) → Gold; nie zurück in den Speicher", () => {
+  let e = { f: 1, dueAt: 0, n: 0, miss: 0 };
+  let x = Listen.step(e, false, T0); eq(x.f, 2, "aus dem Speicher nicht gewusst → bleibt in Lesen"); eq(x.dueAt, S.inDays(T0, 1)); eq(x.miss, 1); eq(x.missAt, T0); eq(x.missF, 2);
+  e = Listen.step(e, true, T0); eq(e.f, 3, "aus dem Speicher gewusst → Hören"); eq(e.dueAt, S.inDays(T0, 2));
+  x = Listen.step(e, false, T0); eq(x.f, 2, "Hören → Lesen");
+  e = Listen.step(e, true, T0); eq(e.f, 4); eq(e.dueAt, S.inDays(T0, 3));
+  x = Listen.step(e, false, T0); eq(x.f, 3, "nur ein Fach zurück");
+  e = Listen.step(e, true, T0); eq(e.f, 5); eq(e.dueAt, S.inDays(T0, 7));
+  x = Listen.step(e, false, T0); eq(x.f, 4); eq(x.dueAt, S.inDays(T0, 1));
+  e = Listen.step(e, true, T0); eq(e.f, Listen.GOLD); eq(e.goldAt, T0); eq(e.dueAt, null); eq(e.n, 4);
 });
 
 test("Lesecheck: Sätze mit fälligen gewussten Wörtern, höchstens 2 neue, jedes Wort nur einmal", () => {

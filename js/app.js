@@ -613,25 +613,25 @@ const Deck = (() => {
       </div>`;
   }
 
-  // Gewusste Wörter (abgeschlossen oder als bekannt markiert): Hörkartei (js/listen.js), ersetzt den Lesecheck.
-  // Beim ersten Mal Geschichten und Top 2000 laden, gewusste Wörter aufnehmen, dann neu zeichnen.
+  // Stufenkartei (js/listen.js): Wörter ab Fach 5 und gewusste Wörter, vom Lesen bis zum Selbst-Sagen.
+  // Beim ersten Mal Geschichten und Top 2000 laden, Wörter aufnehmen, dann neu zeichnen.
   let listenLoaded = false;
   function listenPanel() {
-    if (!Object.keys(Store.db.userVocab).some(v => Store.status(v) === "known")) return "";
+    if (!Store.db.cards.some(c => c.box >= 5) && !Object.keys(Store.db.userVocab).some(v => Store.status(v) === "known")) return "";
     if (!listenLoaded) {
       listenLoaded = true;
       Listen.ready().then(() => { Listen.sync(); if (currentView === "deck" && !S) renderOverview(); });
     }
-    const { counts: c, ready } = Listen.summary();
+    const { counts: c, due } = Listen.summary();
     return `
       <div class="panel read-panel listen-panel">
-        <div><b>耳 Hörkartei</b> <span class="hint">○ ${c[0]} neu · 🥉 ${c[1]} · 🥈 ${c[2]} · 🥇 ${c[3]}</span>
-          <p class="hint">Gewusste Wörter nur übers Ohr – freiwillig, ohne Pflicht. Dreimal gewusst → Gold.</p></div>
-        <button class="secondary" data-goto="listen">耳 Hörrunde${ready ? ` · ${ready} bereit` : ""}</button>
+        <div><b>段 Stufenkartei</b> <span class="hint">庫 ${c[1]} · 読 ${c[2]} · 聞 ${c[3]} · 話 ${c[4]} · 確 ${c[5]} · 🥇 ${c[6]}</span>
+          <p class="hint">Gewusste Wörter Stufe für Stufe: lesen, hören, selbst sagen – freiwillig, in Päckchen zu 10.</p></div>
+        <button class="secondary" data-goto="listen">段 Stufenkartei${due ? ` · ${due} fällig` : ""}</button>
       </div>`;
   }
 
-  // Abgeschlossene und gewusste Wörter: Lesecheck (js/reading.js) – nicht mehr verlinkt, ersetzt durch die Hörkartei
+  // Abgeschlossene und gewusste Wörter: Lesecheck (js/reading.js) – nicht mehr verlinkt, ersetzt durch die Stufenkartei
   function readPanel(now) {
     const done = Store.doneCount();
     const known = Object.keys(Store.db.userVocab).filter(Store.readCheckable).length;

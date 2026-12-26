@@ -19,7 +19,7 @@ const Store = (() => {
     kana: {},          // Kana-Übungsstatistik (Quiz)
     kanaWrite: {},     // Kana schreiben: Zeichen → { c: gewusst, w: noch nicht }
     wordNotes: {},     // vocabId → eigene Merkhilfe (vor allem für Wackelwörter)
-    listen: { words: {} }, // Hörkartei (js/listen.js): vocabId → { lvl, dueAt, n, miss, … }
+    stufen: { words: {} }, // Stufenkartei (js/listen.js): vocabId → { f, dueAt, n, miss, … }
     // Fundstücke (js/fund.js): Kategorien, Sätze mit Wortzerlegung und Fortschritt, Wörterbuch der Sätze.
     // Bilder und Ton liegen nicht hier, sondern als Dateien fundstuecke/<id>.json (und im Browser in IndexedDB).
     fund: { cats: [], items: [], dict: {} },
@@ -35,7 +35,8 @@ const Store = (() => {
   db = Object.assign(fresh(), db || {});
   db.prefs = Object.assign(fresh().prefs, db.prefs);
   db.heisig = Object.assign(fresh().heisig, db.heisig);
-  db.listen = Object.assign(fresh().listen, db.listen);
+  db.stufen = Object.assign(fresh().stufen, db.stufen);
+  delete db.listen; // frühere Hörkartei, ersetzt durch die Stufenkartei
   db.fund = Object.assign(fresh().fund, db.fund);
   migrateCards();
 
@@ -330,7 +331,8 @@ const Store = (() => {
     if (!data || data.version !== 1 || !Array.isArray(data.cards)) throw new Error("Keine gültige Sicherung");
     db = Object.assign(fresh(), data);
     db.heisig = Object.assign(fresh().heisig, db.heisig);
-    db.listen = Object.assign(fresh().listen, db.listen);
+    db.stufen = Object.assign(fresh().stufen, db.stufen);
+    delete db.listen;
     db.fund = Object.assign(fresh().fund, db.fund);
     migrateCards();
     persist(!keepTime);
