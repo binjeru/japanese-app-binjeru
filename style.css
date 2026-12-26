@@ -307,6 +307,7 @@ rt { font-size: .5em; color: var(--muted); }
 .ws-reading { color: var(--muted); }
 .ws-meaning { font-size: 1.25rem; font-weight: 600; margin: 8px 0; }
 .ws-info { background: var(--bg); border-radius: 10px; padding: 8px 12px; margin: 8px 0; font-size: .92rem; }
+.ws-form > div { margin-top: 3px; padding-left: 1em; }
 .ws-example { border-left: 3px solid var(--accent); padding: 4px 0 4px 12px; margin: 14px 0; }
 .ws-example .jp { font-size: 1.2rem; line-height: 2.1; margin: 0; }
 .ws-example .de, .flash-ex .de, .check-ex .de { margin: 2px 0 0; color: var(--muted); }

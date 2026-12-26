@@ -407,6 +407,16 @@ const WordSheet = (() => {
     if (vid !== key && v.r !== w.r) formInfo = `Grundform: <b class="jp">${furiganaHtml(Content.display(vid), v.r)}</b> – ${escapeHtml(v.de)}`;
     else if (vid !== key) formInfo = `Mit Kanji: <b class="jp">${furiganaHtml(Content.display(vid), v.r)}</b>`;
     else if (v.k) formInfo = `Mit Kanji: <b class="jp">${furiganaHtml(v.k, v.r)}</b>`;
+    // Konjugierte Form zerlegt: Grundform + Endungen mit Erklärung (js/forms.js)
+    let formParts = "";
+    if (vid !== key && v.r !== w.r && typeof Forms !== "undefined") {
+      const parts = Forms.explain(w.r, v.r).reduce((acc, p) => {
+        if (!p.end && acc.length) acc[acc.length - 1].text += ` · ${p.text}`; else acc.push({ ...p });
+        return acc;
+      }, []);
+      if (parts.length) formParts = `<div class="ws-info ws-form"><span class="hint">Form:</span> <b class="jp">${escapeHtml(Content.display(vid))}</b>${parts.map(p =>
+        `<div>+ ${p.end ? `<b class="jp">${escapeHtml(p.end)}</b> ` : ""}${escapeHtml(p.text)}</div>`).join("")}</div>`;
+    }
     const card = Store.cardOf(vid);
     let action = "";
     if (learnable) {
@@ -424,6 +434,7 @@ const WordSheet = (() => {
       <div class="ws-reading"><span class="jp">${w.r}</span> · ${escapeHtml(w.ro || kanaToRomaji(w.r))}</div>
       <div class="ws-meaning">${escapeHtml(w.de)}${learnable ? rankBadge(vid) : ""}</div>
       ${formInfo ? `<div class="ws-info">${formInfo}</div>` : ""}
+      ${formParts}
       ${w.note || (vid !== key && v.note) ? `<div class="ws-info">💡 ${escapeHtml(w.note || v.note)}</div>` : ""}
       ${Store.wordNote(vid) ? `<div class="ws-info">✎ Meine Merkhilfe: ${escapeHtml(Store.wordNote(vid))}</div>` : ""}
       ${kanjiInfo(vid)}

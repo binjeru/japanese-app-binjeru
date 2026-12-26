@@ -317,6 +317,31 @@ test("Lesecheck: Sätze mit fälligen gewussten Wörtern, höchstens 2 neue, jed
   eq(ReadCheck.pick(all, v => role[v], () => false).sentences.length, 0, "nichts fällig → keine Sätze");
 });
 
+test("Formen zerlegen: Endungen konjugierter Wörter erkennen", () => {
+  const f = (form, base) => Forms.explain(form, base).map(p => (p.end ? p.end + ":" : "") + p.text.split(" (")[0].split(":")[0]).join(" | ");
+  eq(f("いっちゃう", "いく"), "ちゃう:ganz, endgültig – oft „leider“");
+  eq(f("かれちゃった", "かれる"), "ちゃった:ganz, endgültig – oft „leider“ | Vergangenheit");
+  eq(f("とらなきゃ", "とる"), "なきゃ:muss …");
+  eq(f("まもれた", "まもる"), "れ:können / Passiv | た:Vergangenheit");
+  eq(f("いかせない", "いく"), "せ:lassen, veranlassen | ない:Verneinung");
+  eq(f("いきてる", "いきる"), "てる:Verlaufsform / Zustand");
+  eq(f("いたくない", "いたい"), "くない:Verneinung");
+  eq(f("ねらえば", "ねらう"), "えば:wenn");
+  eq(f("つかえる", "つかう"), "える:können");
+  eq(f("いこう", "いく"), "う:Wille / Vorschlag");
+  eq(f("たがやし", "たがやす"), "し:Stammform");
+  eq(f("まもりし", "まもる"), "し:altertümlich");
+  eq(f("こうりんす", "こうりん"), "す:altertümlich für する");
+  eq(f("たくましき", "たくましい"), "き:altertümlich für 〜い");
+  eq(f("くやしー", "くやしい"), "ー:gedehnt gesprochen");
+  eq(f("いけ", "いく"), "け:Befehlsform");
+  eq(f("おいしそう", "おいしい"), "そう:sieht aus wie …, scheint");
+  eq(f("もたないで", "もつ"), "ないで:ohne zu … / bitte nicht");
+  eq(f("いきましょう", "いく"), "ましょう:höflich | Vorschlag");
+  eq(f("だしちゃ", "だす"), "ちゃ:〜ては");
+  eq(f("たべる", "たべる"), "", "Grundform: nichts");
+});
+
 const failed = results.filter(r => !r.ok).length;
 document.getElementById("summary").innerHTML = failed
   ? `<span class="fail">${failed} von ${results.length} Tests fehlgeschlagen</span>`
