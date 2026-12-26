@@ -464,10 +464,14 @@ const Fund = (() => {
       else if (!have.cover && !have.coverMedia) Object.assign(have, cover);   // Titelbild nur ergänzen, nie ersetzen
     }
     for (const [k, e] of Object.entries(pack.dict || {})) if (!F().dict[k] && !DICT[k]) F().dict[k] = e;
-    let n = 0;
+    let n = 0, voiced = 0;
     for (const it of pack.items || []) {
       const have = F().items.find(x => x.id === it.id);
-      if (have) { if (have.ord == null && it.ord != null) have.ord = it.ord; continue; }
+      if (have) {
+        if (have.ord == null && it.ord != null) have.ord = it.ord;
+        if (!have.audio && it.audio) { have.audio = it.audio; voiced++; }   // Ton nachträglich ergänzen (z. B. VOICEVOX)
+        continue;
+      }
       F().items.push({ ...it, addedAt: Date.now() });
       n++;
     }
@@ -476,7 +480,7 @@ const Fund = (() => {
     kIndexCache = null;
     Store.persist();
     pushMedia();
-    toast(`${n} ${n === 1 ? "Fundstück" : "Fundstücke"} übernommen`);
+    toast(`${n} ${n === 1 ? "Fundstück" : "Fundstücke"} übernommen${voiced ? ` · bei ${voiced} Ton ergänzt` : ""}`);
     render();
   }
 
